@@ -4450,7 +4450,7 @@ const FASTD7=new Map();
  G=document.createElement('canvas');g=G.getContext('2d');FC=null;OVL=null;return ll(i)}}
 // ================= V62: ВЕРСИЯ ИГРЫ В КООПЕ =================
 // Номер версии (поднимать с каждым выпуском). Разные версии у хоста и гостя — рассинхрон, поэтому громко предупреждаем обоих.
-const GAMEV=72;
+const GAMEV=73;
 function verWarn7(v,guest){const d=document.createElement('div'),o=v?'v'+v:TR('старая версия','an old version');
  d.style.cssText='position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:60;max-width:90vw;font:bold 15px "Courier New",monospace;padding:10px 16px;background:#5a0814;color:#fff;border:2px solid #ff2a4a;text-align:center';
  d.textContent=(guest?TR('У ХОСТА ','HOST HAS '):TR('У ГОСТЯ ','A GUEST HAS '))+o+TR(', У ТЕБЯ v',', YOU HAVE v')+GAMEV+TR(' — ВЕРСИИ РАЗНЫЕ, ОБНОВИТЕСЬ ДО ОДНОЙ',' — VERSIONS DIFFER, UPDATE TO THE SAME ONE');
@@ -4779,6 +4779,15 @@ function drawSnow7(){X.fillStyle='rgba(240,245,255,.75)';for(let i=0;i<140;i++){
  for(const s of[TR('Снайперка (вместо арбалета): мощный выстрел, камера смотрит далеко по прицелу.','Sniper rifle (replaces the crossbow): a heavy shot; the camera looks far ahead along your aim.'),TR('Кувалда пробивает стены: три удара в одно место — пролом. Громко.','The sledgehammer breaks walls: three hits in one spot make a breach. Loud.'),TR('Вентиляция в больших зданиях: E у решётки — пролезть в другую комнату незаметно.','Air vents in big buildings: E at a grate — crawl to another room unseen.'),TR('Полицейский дрон: заметит тебя на улице — наведёт полицию. Сбей его.','Police drone: if it spots you outdoors it calls in the police. Shoot it down.'),TR('Снег: следы видны, враги идут по твоим следам; бег по снегу тише.','Snow: tracks show and enemies follow yours; running on snow is quieter.'),TR('Погоня: пока ты за рулём, полиция таранит. Стреляй по машинам — пробьёшь шину.','Chase: while you drive, police cars ram you. Shoot them — you may pop a tire.')]){const x=document.createElement('div');x.textContent='• '+s;box.appendChild(x)}d.insertBefore(box,close)}}
 // враг, подобравший снайперку, не убивает с одного выстрела
 {const sh=shoot;shoot=function(src,w,a){const n=bullets.length;sh(src,w,a);if(w===WD.flamer&&!isPl(src))for(let i=n;i<bullets.length;i++)if(bullets[i].src===src)bullets[i].dmg=45}}
+// ================= V73: ДОМ ПРАВИТЕЛЬСТВА — БЕЛО-ЗОЛОТОЙ =================
+// Белые стены с золотой кромкой, полы в золоте и слоновой кости, мебель — слоновая кость с золотом (растения остаются зелёными).
+Object.assign(GOV_L.pal,{wall:'#ece7dc',floor:['#dcc68a','#ebe0c0','#c9ad62','#f1e9d2']});
+function goldTrim7(){g.fillStyle='#d4af37';for(let y=1;y<MH-1;y++)for(let x=1;x<MW-1;x++){const i=y*MW+x;if(map[i]!==4)continue;const px=x*TS,py=y*TS,fl=j=>map[j]<4;
+ if(fl(i-MW))g.fillRect(px,py,TS,3);if(fl(i+MW))g.fillRect(px,py+TS-3,TS,3);if(fl(i-1))g.fillRect(px,py,3,TS);if(fl(i+1))g.fillRect(px+TS-3,py,3,TS)}}
+{const rs=renderStatic;renderStatic=function(...a){if(!L||!L.gov)return rs.apply(this,a);const keep={};
+ for(const k in FURN){if(k==='plant'||k==='tub'||k==='machine'||k==='hay')continue;keep[k]=[FURN[k][2],FURN[k][3]];FURN[k][2]='#f1ebde';FURN[k][3]='#cfa940'}
+ try{rs.apply(this,a)}finally{for(const k in keep){FURN[k][2]=keep[k][0];FURN[k][3]=keep[k][1]}}goldTrim7()}}
+{const lv=loadLevel;loadLevel=function(i){lv(i);if(L.gov)for(const d of doors)if(!d.arm7)d.col='#c9a640'}} // золотые двери
 // ================= ВВОД =================
 const K={};let MX=innerWidth*DK/2,MY=innerHeight*DK/2,MD=false;
 addEventListener('keydown',e=>{
