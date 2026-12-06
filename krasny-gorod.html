@@ -1566,7 +1566,7 @@ function loadLevel(i){
  if(L.endless)endlessSpawn();else if(L.gov)govSpawn();else if(DM||HUNT)pvpSpawn();else spawnAll();
  hostInit=actors.filter(a=>a.team===1).length;hostKills=0;civKills=0;kills=0;reinfQ=DM||HUNT?[]:L.reinf.map(r=>({...r}));reinfT=10;objDone=0;lvlTime=0;combo=0;banner=null;alertT=0;lvlMaxCombo=0;PAUSED=false;
  cam.x=startP.x;cam.y=startP.y;listener.x=startP.x;listener.y=startP.y;
- if(!L.endless)console.assert(astar(tidx(startP.x,startP.y),tidx(MW*TS-TS,exitP.y),bH)!==null,'уровень не связан: '+L.name);
+ if(!L.endless&&!L.gov)console.assert(astar(tidx(startP.x,startP.y),tidx(MW*TS-TS,exitP.y),bH)!==null,'уровень не связан: '+L.name);
  if(NET.role==='host')OPS.forEach((o,i)=>{const n=newPlayer(o.inv);Object.assign(o,n,PCOL[o.slot],{y:n.y+34*(i+1),inp:null,acts:[]})});
 }
 function newGame(){ENDL=0;GOVM=0;LSEL=0;DM=0;HUNT=0;WEEKM=0;RAND=0;RL=null;SANDBOX=0;score=0;P=null;GS={civ:0,deaths:0,onlyPM:true,full:true,dif:DIF,kills:0,last:null};try{localStorage.setItem('kg_dif',DIF)}catch(e){}startCut('intro')}
@@ -2631,7 +2631,7 @@ function addGuest(w,raw){
  const slot=[1,2,3].find(s=>!NET.conns.some(c=>c.pl.slot===s));
  const pl=Object.assign(newPlayer(),PCOL[slot],{slot,inp:null,acts:[]});if(P&&state!=='menu'){pl.x=P.x+30*slot;pl.y=P.y+20}
  const c={w,pl};NET.conns.push(c);OPS.push(pl);w.send({t:'hi',slot,v:GAMEV});
- const onMsg=m=>{if(m.t==='i'){pl.inp=m;pl.acts=pl.acts.concat(m.acts||[])}else if(m.t==='lk'){if(m.v!==GAMEV&&!c.vw7){c.vw7=1;verWarn7(m.v,0)}const n=sanitizeLook(m.lk),ch=JSON.stringify(n)!==JSON.stringify(NET.lks[slot]);NET.lks[slot]=n;if(ch)lobbyRefresh()}};const onClose=()=>{delete NET.lks[slot];NET.conns=NET.conns.filter(x=>x!==c);OPS=OPS.filter(x=>x!==pl);banner={s:TR('ИГРОК ВЫШЕЛ','A PLAYER LEFT'),t:2,c:'#ff8a2a'};lobbyRefresh()};
+ const onMsg=m=>{if(m.t==='i'){pl.inp=m;pl.acts=pl.acts.concat(m.acts||[])}else if(m.t==='lk'){if(m.v!==GAMEV&&!c.vw7){c.vw7=1;verWarn7(m.v,0)}if(m.inv7)pl.inv7=m.inv7;const n=sanitizeLook(m.lk),ch=JSON.stringify(n)!==JSON.stringify(NET.lks[slot]);NET.lks[slot]=n;if(ch)lobbyRefresh()}};const onClose=()=>{delete NET.lks[slot];NET.conns=NET.conns.filter(x=>x!==c);OPS=OPS.filter(x=>x!==pl);banner={s:TR('ИГРОК ВЫШЕЛ','A PLAYER LEFT'),t:2,c:'#ff8a2a'};lobbyRefresh()};
  if(raw){raw.onmessage=e=>{try{onMsg(JSON.parse(e.data))}catch(x){}};raw.onclose=onClose}
  banner={s:TR('ИГРОК ','PLAYER ')+(slot+1)+TR(' ПОДКЛЮЧИЛСЯ',' JOINED'),t:2,c:'#3cffa0'};lobbyRefresh();
 }
@@ -2646,7 +2646,7 @@ async function netJoinPJ(code,onOk,onErr){
  rj=setInterval(()=>{if(NET.peer!==S)return clearInterval(rj);if(!got)S.pub(T+'/h',{t:'join',id})},3000);
  setTimeout(()=>{if(NET.peer!==S||NET.host)return;clearInterval(rj);onErr(!S.up.length?TR('Ни один сервер связи не доступен — используй «длинный код»','No signal server reachable — use the long code'):got?TR('Прямое соединение не прошло (NAT/DPI). Попробуй «длинный код» или другую сеть','Direct link failed (NAT/DPI). Try the long code or another network'):TR('Игра с таким кодом не найдена','No game with this code'))},20000);
 }
-function netMsg(m){if(m.t==='lb'){const j=JSON.stringify([m,NET.me]);if(j===NET.lbj)return;NET.lbj=j;NET.lobby=m;guestLobby();return}if(m.t==='hi'){NET.me=m.slot;if(m.v!==GAMEV)verWarn7(m.v,1);netSend({t:'lk',lk:LOOK,v:GAMEV});guestLobby()}else if(m.t==='full'){netClose();netUIErr(TR('В игре уже 4 игрока','The game is full'))}else if(m.t==='s')applySnap(m)}
+function netMsg(m){if(m.t==='lb'){const j=JSON.stringify([m,NET.me]);if(j===NET.lbj)return;NET.lbj=j;NET.lobby=m;guestLobby();return}if(m.t==='hi'){NET.me=m.slot;if(m.v!==GAMEV)verWarn7(m.v,1);netSend({t:'lk',lk:LOOK,v:GAMEV,inv7:loadInv7()});guestLobby()}else if(m.t==='full'){netClose();netUIErr(TR('В игре уже 4 игрока','The game is full'))}else if(m.t==='s')applySnap(m)}
 function netBye(){if(!NET.role)return;const r=netClose();banner={s:TR('СОЕДИНЕНИЕ ПОТЕРЯНО','CONNECTION LOST'),t:3,c:'#ff2a4a'};if(r==='guest')toMenu()}
 // ---- запасной вариант без сервера: длинные коды вручную, 1 гость
 async function waitIce(pc){await new Promise(r=>{if(pc.iceGatheringState==='complete')return r();pc.addEventListener('icecandidate',e=>{if(!e.candidate)r();else if(e.candidate.type==='srflx')setTimeout(r,400)});pc.addEventListener('icegatheringstatechange',()=>{if(pc.iceGatheringState==='complete')r()});setTimeout(r,5000)})}
@@ -4450,7 +4450,7 @@ const FASTD7=new Map();
  G=document.createElement('canvas');g=G.getContext('2d');FC=null;OVL=null;return ll(i)}}
 // ================= V62: ВЕРСИЯ ИГРЫ В КООПЕ =================
 // Номер версии (поднимать с каждым выпуском). Разные версии у хоста и гостя — рассинхрон, поэтому громко предупреждаем обоих.
-const GAMEV=70;
+const GAMEV=71;
 function verWarn7(v,guest){const d=document.createElement('div'),o=v?'v'+v:TR('старая версия','an old version');
  d.style.cssText='position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:60;max-width:90vw;font:bold 15px "Courier New",monospace;padding:10px 16px;background:#5a0814;color:#fff;border:2px solid #ff2a4a;text-align:center';
  d.textContent=(guest?TR('У ХОСТА ','HOST HAS '):TR('У ГОСТЯ ','A GUEST HAS '))+o+TR(', У ТЕБЯ v',', YOU HAVE v')+GAMEV+TR(' — ВЕРСИИ РАЗНЫЕ, ОБНОВИТЕСЬ ДО ОДНОЙ',' — VERSIONS DIFFER, UPDATE TO THE SAME ONE');
@@ -4605,6 +4605,93 @@ nearWard=function(){return P?WARDS.find(w=>wardFree7(w)&&hyp(w.x-P.x,w.y-P.y)<44
  if(w&&!was&&NET.role!=='guest'&&w.c7!==1){const c=w.c7;w.c7=null;c.gone=0;c.x=w.x;c.y=w.y;c.found=0;if(!corpses.includes(c))corpses.push(c)}}}
 {const sn=snap;snap=function(){const s=sn();s.WB7=WARDS.reduce((a,w,i)=>(w.c7&&a.push(i),a),[]);return s}}
 {const as=applySnap;applySnap=function(s){as(s);if(s.WB7){const B=new Set(s.WB7);WARDS.forEach((w,i)=>{w.c7=B.has(i)?w.c7||1:null})}}}
+// ================= V71: ДОМ ПРАВИТЕЛЬСТВА — ВЕСЬ УРОВЕНЬ ВНУТРИ ЗДАНИЯ =================
+// Весь уровень — одно большое здание: этажи 1–4 и подвал, каждый 48×33. Улицы нет, старт в вестибюле.
+// Этажи 2–4 и подвал лежат в полосе под картой (2×2), высота карты ≤ 4096 px — предел текстуры на телефонах.
+const GFW7=48,GFH7=33;
+GOV_L.roadsH=[-40];GOV_L.reinf=[];GOV_L.cars=0;
+// комнаты как в госучреждении: вестибюль, кабинеты, переговорные, приёмные (а не квартиры)
+BKIND.gov=['lobby',['office','office','meeting','waiting','storage','bath','armory','office'],['office','office','meeting','office','waiting','storage','bath']];
+genGov=function(){
+ TH=THEMES.gov;const rnd=mulberry(L.seed*9973);
+ const H0=GFH7+4,top=H0+10;MW=2+2*(GFW7+4);MH=H0;map=new Uint8Array(MW*MH).fill(8);bmap=new Int16Array(MW*MH).fill(-1);FB=null;
+ buildings=[];trees=[];lamps=[];doors=[];fields=[];roadEnds=[];WARDS=[];STAIRS=[];PORTAL=new Map();PNUDGE=new Map();gates=[];
+ const B=makeBuilding(2,2,GFW7,GFH7,rnd,5);
+ // старт — в комнате у середины южной стены (вестибюль)
+ {let best=null,bd=1e9;for(const r of B.rooms){const cx=r.x+r.w/2,cy=r.y+r.h/2,d=hyp(cx-(B.x+B.w/2),cy-(B.y+B.h));if(d<bd){bd=d;best=r}}
+  let sp=null;for(let t=0;t<40&&!sp;t++){const x=best.x+Math.floor(rnd()*best.w),y=best.y+Math.floor(rnd()*best.h);if(map[y*MW+x]===3)sp={x:(x+.5)*TS,y:(y+.5)*TS}}
+  startP=sp||{x:(B.x+B.w/2)*TS,y:(B.y+B.h-3)*TS}}
+ exitP={x:MW*TS+1e6,y:startP.y};
+ const H1=top+2*(GFH7+5)+2,nm=new Uint8Array(MW*H1).fill(8),nb=new Int16Array(MW*H1).fill(-1);nm.set(map);nb.set(bmap);map=nm;bmap=nb;MH=H1;
+ const c2=2+GFW7+4,r2=top+GFH7+5;
+ const fl=[[2,top],[c2,top],[2,r2],[c2,r2]].map(([sx,sy])=>{const ub=makeBuilding(sx,sy,GFW7,GFH7,rnd,5,1);ub.upper=1;ub.base=B;ub.ofx=sx-B.x;ub.ofy=sy-B.y;return ub});
+ B.up=fl[0];B.fdx=fl[0].ofx;B.fdy=fl[0].ofy;
+ const sts=[linkFloors(B,fl[0],rnd),linkFloors(fl[0],fl[1],rnd),linkFloors(fl[1],fl[2],rnd),linkFloors(B,fl[3],rnd)];
+ console.assert(sts.every(Boolean),'дом правительства: не нашлось места под лестницу');
+ GOV={keys:0,open:0,B,fl:[B,...fl],flr:{[B.id]:'1',[fl[0].id]:'2',[fl[1].id]:'3',[fl[2].id]:'4',[fl[3].id]:'-1'},lock:sts[3]&&{x:sts[3].gx,y:sts[3].gy},pres:null,done:0,endT:0,sci:0,good:0};
+ if(GOV.lock)tset(GOV.lock.x,GOV.lock.y,4);
+ GH7=H0; // граница «земля / полоса этажей» — иначе камера с 1-го этажа видела бы верхние
+ vmap=new Uint8Array(MW*MH);for(let y=0;y<MH;y++)for(let x=0;x<MW;x++)govVm(x,y);
+ renderStatic(rnd);govLockDraw();
+ for(const b of buildings)b.rc=makeRoof(b,rnd);winOnRoofs();
+};
+govSpawn=function(){
+ OBJ=[];const[B,f2,f3,f4,bas]=GOV.fl,dc=DF().cnt;
+ const spot=b=>{for(let t=0;t<30;t++){const r=pick(b.rooms),sp=r&&roomSpot(r);if(sp&&(b!==B||hyp(sp.x-startP.x,sp.y-startP.y)>420))return sp}return null};
+ const put=(b,kind,n)=>{for(let k=0,m=Math.max(1,Math.round(n*(kind==='deputy'?1:dc)));k<m;k++){const sp=spot(b);if(sp)actors.push(makeActor(kind,sp.x+rr(-5,5),sp.y+rr(-5,5)))}};
+ put(B,'riot',5);put(B,'sobr',4);put(B,'police',5);put(B,'dog',2);
+ put(f2,'fbi',6);put(f2,'deputy',4);put(f2,'sobr',3);
+ put(f3,'fbi',5);put(f3,'sobr',6);put(f3,'deputy',4);
+ put(f4,'sobr',6);put(f4,'fbi',5);put(f4,'deputy',3);
+ put(bas,'riot',5);put(bas,'dog',2);
+ for(const kind of['sci','sci','sci','sci','prisoner','prisoner','prisoner','prisoner','prisoner']){const sp=spot(bas);if(sp)actors.push(makeActor(kind,sp.x,sp.y))}
+ {let best=null,ba=0;for(const r of f4.rooms)if(r.w*r.h>ba){ba=r.w*r.h;best=r}const sp=best&&roomSpot(best)||spot(f4);if(sp)GOV.pres=makeBoss('president',sp.x,sp.y)}
+ for(const b of[B,f2,f3]){const sp=spot(b);if(sp)pickups.push(mkItem('key',sp.x,sp.y))}
+ for(const b of GOV.fl)for(const r of b.rooms)if(R()<.35){const sp=roomSpot(r);if(!sp)continue;const q=R();pickups.push(q<.3?mkItem('hp',sp.x,sp.y):q<.45?mkItem('armor',sp.x,sp.y):q<.6?mkItem('gr',sp.x,sp.y,null,2):mkItem('w',sp.x,sp.y,pick(L.loot),0))}
+ spawnBarrels();setupPatrols();spawnV3();setupSwitches();
+ for(let k=0;k<(L.mols||0);k++){const sp=spot(B);if(sp)pickups.push(mkItem('mol',sp.x,sp.y))}
+};
+
+// ---------- оружие с последнего пройденного прохождения
+// Сохраняется, когда пройден последний уровень кампании; в Доме правительства выдаётся на старте (и гостям в коопе).
+function invFix7(s){const d={melee:'pipe',own:{pistol:1},ammo:{pistol:Infinity,shotgun:0,rifle:0,rpg:0,flamer:0},gr:2,mol:1,w:'pistol'};if(!s||typeof s!=='object')return d;
+ if(WD[s.melee]&&WD[s.melee].melee&&!WD[s.melee].nodrop)d.melee=s.melee; // чужое/подправленное сохранение — только известное оружие и не больше максимума
+ for(const k of SLOTS){if(k==='melee'||k==='pistol'||!WD[k])continue;if(s.own&&s.own[k]){d.own[k]=1;d.ammo[k]=clamp(+(s.ammo&&s.ammo[k])||0,0,WD[k].max)}}
+ d.gr=clamp(s.gr|0,0,6);d.mol=clamp(s.mol|0,0,4);d.w=s.w==='melee'||d.own[s.w]?s.w:'pistol';return d}
+const loadInv7=()=>{try{const s=JSON.parse(localStorage.getItem('kg_lastinv')||'null');return s?invFix7(s):null}catch(e){return null}};
+let INVSV7=0;
+function saveInv7(){if(INVSV7||!P||!P.inv)return;INVSV7=1;try{localStorage.setItem('kg_lastinv',JSON.stringify(P.inv))}catch(e){}}
+// хост и гость: последний уровень кампании пройден (выход) — запомнить своё оружие
+{const fv=updFloorView;updFloorView=function(dt){fv(dt);if(state==='outro'&&!ENDL&&!GOVM&&!RAND&&!SANDBOX&&!DM&&!HUNT&&!WEEKM&&!LSEL&&LI===LEVELS.length-1)saveInv7()}}
+startGov=function(){ENDL=0;GOVM=1;DM=0;HUNT=0;WEEKM=0;SANDBOX=0;RAND=0;RL=null;score=0;const inv=loadInv7();P=inv?{inv}:null;GS={civ:0,deaths:0,onlyPM:false,full:false,dif:DIF,kills:0,last:null};toIntro(0)};
+{const lv=loadLevel;loadLevel=function(i){INVSV7=0;lv(i);if(GOVM&&NET.role==='host')for(const o of OPS)if(o.inv7)o.inv=invFix7(o.inv7)}}
+
+// ---------- СОБР и ФБР иногда на обычных уровнях (вместо части полиции), с надписью на спине
+function eliteSwap7(){if(NET.role==='guest'||GOVM||ENDL||DM||HUNT||SANDBOX||LI<2)return;
+ const tryKind=(kind,ch,n)=>{if(R()>ch)return;const c=actors.filter(e=>e.kind==='police'&&!e.vip&&!e.boss&&!e.nest7&&!e.dead);for(let k=0;k<n&&c.length;k++){const e=c.splice(Math.floor(R()*c.length),1)[0],i=actors.indexOf(e),q=makeActor(kind,e.x,e.y);
+  for(const f of['st','home','patrol','pp','pw','a','fa','flank','wt'])if(e[f]!==undefined)q[f]=e[f];actors[i]=q}};
+ tryKind('fbi',.4,2);if(LI>=4)tryKind('sobr',.35,2)}
+{const lv=loadLevel;loadLevel=function(i){lv(i);eliteSwap7()}}
+{const dh=drawHuman;drawHuman=function(e){dh(e);const t=e.kind==='sobr'?'СОБР':e.kind==='fbi'?'ФБР':e.kind==='deputy'?'ДЕПУТАТ':null;if(!t||e.dead||e.down)return;
+ X.save();X.translate(e.x,e.y);X.rotate(e.a+PI/2);X.font='bold 7px "Courier New",monospace';X.textAlign='center';X.textBaseline='middle';X.fillStyle=e.kind==='deputy'?'#ffd84a':'#ffe03c';X.fillText(t,0,5);X.restore()}}
+console.assert(invFix7({own:{rifle:1,nope:1},ammo:{rifle:1e9},gr:99,w:'nope'}).ammo.rifle===WD.rifle.max&&invFix7({gr:99}).gr===6,'v71 inv');
+// ================= V71: МЕНЬШЕ ТРАФИКА В КООПЕ, ШЛАГБАУМ У ГОСТЯ =================
+// Снимок 3–7 КБ дробился на 3–6 пакетов: при потере любого гость терял снимок целиком — отсюда «пинг».
+// Персонажи: шлём только изменившихся; далёких от гостей (>1100) — 4 раза в секунду; каждый 10-й снимок полный.
+// Гость достраивает пропущенных из последних полученных данных (AN — полный список номеров).
+const NSD7={n:0,last:new Map()},ACACHE7=new Map();
+{const sn=snap;snap=function(){const s=sn();if(!s||!s.A)return s;const n=++NSD7.n,full=n%10===0,far=n%5===0,gs=OPS.filter(o=>!o.dead),A=s.A;
+ s.AN=A.map(a=>a[0]);
+ s.A=A.filter(a=>{const j=JSON.stringify(a);if(!full){if(NSD7.last.get(a[0])===j)return false;if(!far&&gs.length&&!gs.some(o=>hyp(a[2]-o.x,a[3]-o.y)<1100))return false}NSD7.last.set(a[0],j);return true});
+ if(NSD7.last.size>4*A.length+64)NSD7.last.clear();return s}}
+{const as=applySnap;applySnap=function(s){if(s&&s.AN){for(const a of s.A)ACACHE7.set(a[0],a);s.A=s.AN.map(id=>ACACHE7.get(id)).filter(Boolean);
+ if(ACACHE7.size>4*s.AN.length+64){const keep=new Set(s.AN);for(const k of ACACHE7.keys())if(!keep.has(k))ACACHE7.delete(k)}}as(s)}}
+// шлагбаум на выходе анимировался только у хоста — у гостя оставался опущенным при открытом выходе
+{const fv=updFloorView;updFloorView=function(dt){fv(dt);if(NET.role==='guest')gateA=lerp(gateA,objDone?1:0,Math.min(1,dt*3))}}
+// ---------- apk во весь экран из самой игры: работает и в старой оболочке, обновлённой только кнопкой «Обновить»
+// (системные панели Android прячет плагин SystemBars оболочки; игра — в кадре, поэтому ищем его и у родителя)
+function hideBars7(){let C7=window.Capacitor;try{if(!C7&&parent!==window)C7=parent.Capacitor}catch(e){}const sb=C7&&C7.Plugins&&C7.Plugins.SystemBars;if(sb&&sb.hide)sb.hide().catch(()=>{})}
+addEventListener('touchstart',hideBars7,{passive:true});document.addEventListener('visibilitychange',()=>{if(!document.hidden)hideBars7()});hideBars7();
 // ================= ВВОД =================
 const K={};let MX=innerWidth*DK/2,MY=innerHeight*DK/2,MD=false;
 addEventListener('keydown',e=>{
