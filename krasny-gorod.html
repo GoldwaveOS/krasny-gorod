@@ -4450,7 +4450,7 @@ const FASTD7=new Map();
  G=document.createElement('canvas');g=G.getContext('2d');FC=null;OVL=null;return ll(i)}}
 // ================= V62: ВЕРСИЯ ИГРЫ В КООПЕ =================
 // Номер версии (поднимать с каждым выпуском). Разные версии у хоста и гостя — рассинхрон, поэтому громко предупреждаем обоих.
-const GAMEV=74;
+const GAMEV=75;
 function verWarn7(v,guest){const d=document.createElement('div'),o=v?'v'+v:TR('старая версия','an old version');
  d.style.cssText='position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:60;max-width:90vw;font:bold 15px "Courier New",monospace;padding:10px 16px;background:#5a0814;color:#fff;border:2px solid #ff2a4a;text-align:center';
  d.textContent=(guest?TR('У ХОСТА ','HOST HAS '):TR('У ГОСТЯ ','A GUEST HAS '))+o+TR(', У ТЕБЯ v',', YOU HAVE v')+GAMEV+TR(' — ВЕРСИИ РАЗНЫЕ, ОБНОВИТЕСЬ ДО ОДНОЙ',' — VERSIONS DIFFER, UPDATE TO THE SAME ONE');
@@ -4651,6 +4651,7 @@ govSpawn=function(){
  for(const b of[B,f2,f3]){const sp=spot(b);if(sp)pickups.push(mkItem('key',sp.x,sp.y))}
  for(const b of GOV.fl)for(const r of b.rooms)if(R()<.35){const sp=roomSpot(r);if(!sp)continue;const q=R();pickups.push(q<.3?mkItem('hp',sp.x,sp.y):q<.45?mkItem('armor',sp.x,sp.y):q<.6?mkItem('gr',sp.x,sp.y,null,2):mkItem('w',sp.x,sp.y,pick(L.loot),0))}
  spawnBarrels();setupPatrols();spawnV3();setupSwitches();
+ holes=[];bins=[]; // люки и мусорки — уличные: в здании им не место (генератор ставил их в стены и в пустоту)
  for(let k=0;k<(L.mols||0);k++){const sp=spot(B);if(sp)pickups.push(mkItem('mol',sp.x,sp.y))}
 };
 
