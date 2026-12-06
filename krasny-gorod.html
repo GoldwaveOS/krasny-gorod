@@ -3936,7 +3936,7 @@ function helpUI(){const o=overlay();o.el('div',TR('УПРАВЛЕНИЕ И МЕ�
 
 // ================= V8: ОКНА ВТОРЫХ ЭТАЖЕЙ, РАНЕНЫЕ НАПАРНИКИ, МАГАЗИН, ЛОВУШКИ, КАНАЛИЗАЦИЯ, ФОНАРЬ, ФУРГОН ОМОНА, ИЩЕЙКИ, БРОНЯ =================
 // Хост считает; гостям: DN (ранены), CS (баланс/покупки), NL (фонари), EW (провода), AV (броня). Окна и люки строятся одинаково у всех из карты.
-var UPW=new Map(),MANH=[],STOVES=[],WIRE7=[],VANT7=0,VANN7=0,OUT7=0,CASH7={},BUYS7={},MH7T=0;
+var UPW=new Map(),MANH=[],STOVES=[],WIRE7=[],VANT7=0,VANN7=0,OUT7=0,MH7T=0;
 const coop7=()=>OPS.length>0&&!DM&&!HUNT,BLEED7=20;
 // ---------- окна на верхних этажах + люки + плиты (детерминированно из карты: у хоста и гостей одинаково)
 function tile9(x,y){const px=x*TS,py=y*TS;g.fillStyle=L.pal.wall;g.fillRect(px,py,TS,TS);g.fillStyle='rgba(140,200,255,.8)';g.fillRect(px+4,py+4,TS-8,TS-8);g.strokeStyle='#000';g.lineWidth=2;g.strokeRect(px+4,py+4,TS-8,TS-8);g.beginPath();g.moveTo(px+TS/2,py+4);g.lineTo(px+TS/2,py+TS-4);g.stroke()}
@@ -3969,26 +3969,9 @@ function crawl7(dt){for(const q of[ME,...OPS]){if(!q||!q.dead||!q.dn7||q.gib7||(
   const m=hyp(ix,iy);if(m>.1){q.x+=ix/m*36*dt;q.y+=iy/m*36*dt;collide(q);q.a=Math.atan2(iy,ix)+PI;q.splay=.5+Math.sin(T*5)*.4;if(R()<dt*5)stampBlood(q.x+rr(-5,5),q.y+rr(-5,5),rr(2,4))}}}
 function drawDowned7(){for(const p of[P,...OPS]){if(!p||!p.dead||!p.dn7||p.gib7||!coop7())continue;drawCorpse(p,X);const left=NET.role==='guest'?p.bl7||0:Math.max(0,Math.ceil(BLEED7-(p.rt||0)));
  X.font='bold 12px "Courier New",monospace';X.textAlign='center';X.fillStyle=left>0?'#ff4a6a':'#888';X.fillText(left>0?TR('ИСТЕКАЕТ КРОВЬЮ ','BLEEDING OUT ')+left:TR('ЖДЁТ ВОЗРОЖДЕНИЯ','WAITING TO RESPAWN'),p.x,p.y-24)}}
-// ---------- магазин (только по сети)
-const SHOP7=[['hp',50,'Аптечка','Medkit'],['armor',80,'Бронежилет','Body armor'],['gr',60,'2 гранаты','2 grenades'],['mol',30,'Молотов','Molotov'],['ammo',40,'Патроны к текущему','Ammo for current gun'],['sil',100,'Глушитель','Silencer'],['bt',40,'Капкан','Bear trap'],['shotgun',120,'Дробовик','Shotgun'],['rifle',180,'Автомат','Rifle'],['flamer',160,'Арбалет','Crossbow'],['rpg',300,'Ракетница','RPG'],['mgun',400,'Пулемёт','Machine gun']];
-const shopName=id=>{const s=SHOP7.find(x=>x[0]===id);return s?TR(s[2],s[3]):id};
-function shopApply(q,id){const v=q.inv;
- if(id==='hp'){if(q.hp>=q.maxhp)return false;q.hp=Math.min(q.maxhp,q.hp+50)}else if(id==='armor'){if((q.armor||0)>=100)return false;q.armor=Math.min(100,(q.armor||0)+60)}
- else if(id==='gr')v.gr+=2;else if(id==='mol')v.mol=(v.mol||0)+1;else if(id==='sil'){if(v.sil)return false;v.sil=1}else if(id==='bt'){if((v.bt||0)>=3)return false;v.bt=(v.bt||0)+1}
- else if(id==='ammo'){const w=v.w;if(w==='melee'||!WD[w]||WD[w].max===Infinity||v.ammo[w]>=WD[w].max)return false;v.ammo[w]=Math.min(WD[w].max,(v.ammo[w]||0)+WD[w].mag*2)}
- else if(WD[id]){v.own[id]=1;v.ammo[id]=Math.min(WD[id].max,(v.ammo[id]||0)+WD[id].ammo);v.w=id}else return false;return true}
-function shopBuy(q,id){if(!q||q.dead||NET.role==='guest')return;const s=SHOP7.find(x=>x[0]===id),sl=q.slot||0;if(!s||(CASH7[sl]||0)<s[1])return;if(!shopApply(q,id))return;CASH7[sl]-=s[1];(BUYS7[sl]=BUYS7[sl]||[]).push(id);if(BUYS7[sl].length>6)BUYS7[sl].shift();S.pick&&S.pick();chatAdd(sl,TR('купил: ','bought: ')+shopName(id))}
-function cashEarn(src,e){if(NET.role!=='host'||!src)return;const q=src===ME||OPS.includes(src)?src:null;if(!q)return;const sl=q.slot||0,v=e.team===0?-10:e.boss?120:Math.max(5,Math.round((e.K.score||50)/10));CASH7[sl]=Math.max(0,(CASH7[sl]||0)+v)}
-{const k0=kill;kill=function(e,a,kind,dmg,src,fg){const was=e.dead;k0(e,a,kind,dmg,src,fg);if(!was&&e.dead){cashEarn(src||e.lhb,e);
+{const k0=kill;kill=function(e,a,kind,dmg,src,fg){const was=e.dead;k0(e,a,kind,dmg,src,fg);if(!was&&e.dead){
  // убит не игроком (заражённый, ток, свои) — «несчастный случай»: труп не поднимает тревогу
  if(!isPl(src)&&!isPl(e.lhb)&&!isPl(e.burnSrc)){const c=corpses[corpses.length-1];if(c&&c.nid===e.nid)c.found=1}}}}
-function shopUI(){if(!NET.role)return;const o=overlay();let iv=0;const draw=()=>{if(!o.d.isConnected){clearInterval(iv);return}o.d.innerHTML='';const me=NET.role==='guest'?NET.me:0,cash=CASH7[me]||0;
- o.el('div',TR('МАГАЗИН','SHOP'),'font:bold 28px "Courier New",monospace;color:#3cffa0');o.el('div',TR('Твой баланс: ','Your balance: ')+cash+TR(' очков (за убийства; мирные −10)',' pts (from kills; civilians −10)'),'color:#ffe03c');
- const grid=o.el('div','','display:flex;flex-wrap:wrap;gap:6px;justify-content:center;max-width:760px');
- for(const[id,c,ru,en]of SHOP7){const ok=cash>=c;const b=o.btn(TR(ru,en)+' — '+c,()=>{if(NET.role==='guest')NET.acts.push(['buy',id]);else shopBuy(ME,id);setTimeout(draw,350)},ok?'#2a6a3a':'#2a2a2a',grid,'min-width:230px'+(ok?'':';opacity:.5'))}
- o.el('div',TR('ИГРОКИ','PLAYERS'),'color:#ff2a8a;font-weight:bold;margin-top:10px');
- for(const q of[NET.role==='guest'?null:ME,...(NET.role==='guest'?[P,...OPS]:OPS)].filter(Boolean).sort((a,b)=>(a.slot||0)-(b.slot||0))){const sl=q.slot||0;o.el('div','P'+(sl+1)+(sl===me?TR(' (ты)',' (you)'):'')+': '+(CASH7[sl]||0)+TR(' очков • купил: ',' pts • bought: ')+((BUYS7[sl]||[]).map(shopName).join(', ')||'—'),'color:'+(SLOTC7[sl]||'#fff'))}
- o.btn(TR('ЗАКРЫТЬ','CLOSE'),()=>{clearInterval(iv);o.close()},'#444')};draw();iv=setInterval(draw,1000)}
 // ---------- газовые плиты и оборванные провода
 function stoveBoom(s,src){s.dead=1;explode(s.x,s.y,false,src);fires.push({x:s.x,y:s.y,r:38,t:7,src})}
 function upTraps7(dt){
@@ -4035,41 +4018,35 @@ function upVan7(dt){if(!vanCan())return;const pl=plAll().filter(q=>!q.dead&&!q.h
 {const dv=drawVehicle;drawVehicle=function(v,wreck){dv(v,wreck);if(v.type==='van'&&!wreck){X.save();X.translate(v.x,v.y);X.rotate(Math.cos(v.a)<0?v.a+PI:v.a);X.fillStyle='#e8e8f0';X.font='bold 11px sans-serif';X.textAlign='center';X.textBaseline='middle';X.fillText(TR('ОМОН','RIOT'),0,0);X.restore()}}}
 // ---------- общий цикл хоста и отрисовка
 {const u4=upV4;upV4=function(dt){u4(dt);if(state==='play'&&NET.role!=='guest'){upThrown7();upTraps7(dt);upVan7(dt);dogs7();if(OPS.length&&coop7())crawl7(dt)}}}
-{const lv=loadLevel;loadLevel=function(i){OUT7=0;VANT7=0;VANN7=0;lv(i);if(NET.role!=='guest')makeWires();if(NET.role==='host'&&!Object.keys(CASH7).length)for(const q of[0,1,2,3])CASH7[q]=50}}
+{const lv=loadLevel;loadLevel=function(i){OUT7=0;VANT7=0;VANN7=0;lv(i);if(NET.role!=='guest')makeWires()}}
 {const vw=v6World;v6World=function(){vw();drawWires7();drawDowned7()}}
-{const tm=toMenu;toMenu=function(){CASH7={};BUYS7={};tm()}}
-// HUD: баланс, раненый, фонарь
+// HUD: раненый, фонарь
 function hud8(){if(!P)return;X.save();X.textAlign='right';X.textBaseline='middle';X.font='bold 16px "Courier New",monospace';
- if(NET.role){const sl=NET.role==='guest'?NET.me:0;X.fillStyle='#3cffa0';X.fillText(TR('ОЧКИ: ','POINTS: ')+(CASH7[sl]||0)+(TOUCHMODE?'':TR('  (B — магазин)','  (B — shop)')),W-20,64)}
  if(P.dead&&P.dn7&&coop7()&&!P.gib7){const left=NET.role==='guest'?P.bl7||0:Math.max(0,Math.ceil(BLEED7-(P.rt||0)));X.textAlign='center';neon(left>0?TR('ТЫ РАНЕН — ПОЛЗИ К НАПАРНИКУ: ','YOU\'RE DOWN — CRAWL TO A PARTNER: ')+left:TR('ИСТЁК КРОВЬЮ. ЖДИ ВОЗРОЖДЕНИЯ','BLED OUT. WAIT TO RESPAWN'),W/2,H*.3,24,left>0?'#ff4a6a':'#aaa','#000')}
  if(L.night&&P.nol&&!P.dead){X.textAlign='center';X.font='bold 13px "Courier New",monospace';X.fillStyle=litQ8(P)?'#ffe03c':'#8a8aff';X.fillText(litQ8(P)?TR('ФОНАРЬ ВЫКЛ, НО ТЫ НА СВЕТУ','LIGHT OFF, BUT YOU\'RE LIT'):TR('ФОНАРЬ ВЫКЛ — ТЕБЯ ХУЖЕ ВИДНО','LIGHT OFF — HARDER TO SPOT'),W/2,H-92)}
  X.restore()}
 {const h8=hud;hud=function(){h8();hud8()}}
 // ---------- сеть
-{const p2=p2Act;p2Act=function(k){if(Array.isArray(k)&&k[0]==='buy'){shopBuy(P,String(k[1]));return}if(k==='torch7'){torch7(P);return}p2(k)}}
+{const p2=p2Act;p2Act=function(k){if(k==='torch7'){torch7(P);return}p2(k)}}
 {const sn=snap;snap=function(){const s=sn();const all=[ME,...OPS].filter(Boolean);s.DN=all.filter(q=>q.dead&&q.dn7).map(q=>[q.slot||0,Math.max(0,Math.ceil(BLEED7-(q.rt||0))),q.gib7?1:0]);s.NL=all.filter(q=>q.nol).map(q=>q.slot||0);
- if(NET.sn%5===0)s.CS=Object.keys(CASH7).map(k=>[+k,CASH7[k],BUYS7[k]||[]]);
  if(NET.sn%10===0){s.EW=WIRE7.map(w=>[Math.round(w.x),Math.round(w.y),w.li]);s.AV=actors.filter(e=>e.vest7>0||e.helm7===0&&e.K.hat==='helmet').map(e=>[e.nid,e.vest7>0?1:0,e.helm7?1:0])}return s}}
 {const as=applySnap;applySnap=function(s){as(s);const pls=[P,...OPS];
  if(s.DN){for(const p of pls)if(p){const d=s.DN.find(x=>x[0]===(p.slot||0));p.dn7=d?1:0;p.bl7=d?d[1]:0;p.gib7=d?d[2]:0}}
  if(s.NL)for(const p of pls)if(p)p.nol=s.NL.includes(p.slot||0)?1:0;
  if(P&&P.dead&&s.PL){const a=s.PL.find(r=>r[0]===NET.me);if(a){P.x=a[1];P.y=a[2]}}
- if(s.CS){CASH7={};BUYS7={};for(const[k,c,b]of s.CS){CASH7[k]=c;BUYS7[k]=b}}
  if(s.EW)WIRE7=s.EW.map(([x,y,li])=>({x,y,r:34,lamp:lamps[li]||{x,y},li}));
  if(s.AV){const m=new Map(s.AV.map(r=>[r[0],r]));for(const e of actors){const r=m.get(e.nid);e.vest7=r&&r[1]?1:0;if(r&&!r[2]&&e.K.hat==='helmet')e.hat=null}}}}
-// ---------- клавиши: L — фонарь, B — магазин
-KACT7.push(['torch','KeyL','Фонарь вкл/выкл','Flashlight on/off'],['shop','KeyB','Магазин (по сети)','Shop (online)']);
-addEventListener('keydown',e=>{if(e.repeat||state!=='play'||PAUSED||!P)return;if(e.code==='KeyL'&&!P.dead){if(NET.role==='guest')NET.acts.push('torch7');else torch7(P)}else if(e.code==='KeyB'&&NET.role)shopUI()});
-{const pa=pauseAct;pauseAct=function(id){if(id==='shop'){setPause(false);shopUI();return}if(id==='torch'){setPause(false);if(NET.role==='guest')NET.acts.push('torch7');else torch7(P);return}pa(id)}}
+// ---------- клавиши: L — фонарь
+KACT7.push(['torch','KeyL','Фонарь вкл/выкл','Flashlight on/off']);
+addEventListener('keydown',e=>{if(e.repeat||state!=='play'||PAUSED||!P)return;if(e.code==='KeyL'&&!P.dead){if(NET.role==='guest')NET.acts.push('torch7');else torch7(P)}});
+{const pa=pauseAct;pauseAct=function(id){if(id==='torch'){setPause(false);if(NET.role==='guest')NET.acts.push('torch7');else torch7(P);return}pa(id)}}
 // ---------- простой прицел
 crosshair=function(){const k=DK,r=(6+(P?P.recoil:0)*5)*k;X.lineWidth=3*k;X.strokeStyle='rgba(0,0,0,.55)';X.beginPath();X.arc(MX,MY,r,0,TAU);X.stroke();X.lineWidth=1.5*k;X.strokeStyle='#fff';X.beginPath();X.arc(MX,MY,r,0,TAU);X.stroke();X.fillStyle='#fff';X.fillRect(MX-k,MY-k,2*k,2*k)};
-// самопроверка: магазин списывает и не даёт уйти в минус
-{const q={slot:3,hp:50,maxhp:100,armor:0,dead:0,inv:{w:'pistol',own:{pistol:1},ammo:{pistol:Infinity},gr:0,mol:0}},r0=NET.role,c0=CASH7[3];NET.role='host';CASH7[3]=60;const ch=chatAdd;chatAdd=()=>{};shopBuy(q,'hp');shopBuy(q,'gr');console.assert(q.hp===100&&CASH7[3]===10&&q.inv.gr===0,'v8 shop');chatAdd=ch;NET.role=r0;CASH7[3]=c0;delete BUYS7[3];if(c0===undefined)delete CASH7[3]}
 
 // справка: новые механики v8
 {const hu=helpUI;helpUI=function(){hu();const d=[...document.querySelectorAll('div[tabindex]')].pop();if(!d)return;const close=d.lastElementChild,box=document.createElement('div');box.style.cssText='max-width:760px;text-align:left;line-height:1.5;font-size:14px';
  const add=(s,h)=>{const x=document.createElement('div');x.textContent=h?s:'• '+s;if(h)x.style.cssText='color:#ff2a8a;font-weight:bold;margin-top:12px';box.appendChild(x)};
- add(TR('НОВОЕ','NEW'),1);[TR('Окна вторых этажей: разбей и выпрыгни — в 65% случаев −10 здоровья. Схвати оглушённого врага (C) и брось (Q) — вылетит в окно.','Upper-floor windows: break one and jump — 65% chance of −10 HP. Grab a stunned enemy (C) and throw (Q) — out the window he goes.'),TR('Кооп: раненый напарник 20 с ползёт и истекает кровью — подними, держа E рядом.','Co-op: a downed partner crawls and bleeds out for 20 s — hold E next to them to revive.'),TR('Магазин (только по сети): B или пауза → МАГАЗИН. Очки за убийства, за мирных −10. Видно баланс и покупки других.','Shop (online only): B or pause → SHOP. Points for kills, −10 for civilians. Everyone\'s balance and purchases are visible.'),TR('Газовые плиты взрываются от выстрела. Оборванные провода в лужах бьют током всех, пока горит фонарь.','Gas stoves explode when shot. Downed wires in puddles shock everyone while the streetlight is on.'),TR('Люки на дорогах — проход по канализации (E). Там иногда сидят психи.','Manholes on roads lead through the sewer (E). Sometimes psychos lurk there.'),TR('L — фонарь. Выключенный ночью делает тебя почти незаметным вне света.','L — flashlight. Turned off at night, you\'re hard to spot outside the light.'),TR('Долго воюешь на открытой улице — подъедет фургон ОМОНа и высадит отряд со щитами.','Fight too long out in the open and a riot-police van rolls up and unloads a shield squad.'),TR('Собаки идут по крови, если ты ранен. Каски и бронежилеты врагов пробиваются и отлетают.','Dogs track you by blood when you\'re hurt. Enemy helmets and vests crack and fly off.'),TR('Чем больше мирных убито, тем чаще мирные хватают оружие.','The more civilians you kill, the more often civilians arm themselves.')].forEach(s=>add(s));
+ add(TR('НОВОЕ','NEW'),1);[TR('Окна вторых этажей: разбей и выпрыгни — в 65% случаев −10 здоровья. Схвати оглушённого врага (C) и брось (Q) — вылетит в окно.','Upper-floor windows: break one and jump — 65% chance of −10 HP. Grab a stunned enemy (C) and throw (Q) — out the window he goes.'),TR('Кооп: раненый напарник 20 с ползёт и истекает кровью — подними, держа E рядом.','Co-op: a downed partner crawls and bleeds out for 20 s — hold E next to them to revive.'),TR('Газовые плиты взрываются от выстрела. Оборванные провода в лужах бьют током всех, пока горит фонарь.','Gas stoves explode when shot. Downed wires in puddles shock everyone while the streetlight is on.'),TR('Люки на дорогах — проход по канализации (E). Там иногда сидят психи.','Manholes on roads lead through the sewer (E). Sometimes psychos lurk there.'),TR('L — фонарь. Выключенный ночью делает тебя почти незаметным вне света.','L — flashlight. Turned off at night, you\'re hard to spot outside the light.'),TR('Долго воюешь на открытой улице — подъедет фургон ОМОНа и высадит отряд со щитами.','Fight too long out in the open and a riot-police van rolls up and unloads a shield squad.'),TR('Собаки идут по крови, если ты ранен. Каски и бронежилеты врагов пробиваются и отлетают.','Dogs track you by blood when you\'re hurt. Enemy helmets and vests crack and fly off.'),TR('Чем больше мирных убито, тем чаще мирные хватают оружие.','The more civilians you kill, the more often civilians arm themselves.')].forEach(s=>add(s));
  d.insertBefore(box,close)}}
 
 // ================= V9: РАЗНЫЕ СЦЕНЫ МЕЖДУ УРОВНЯМИ (одиночная игра) =================
@@ -4296,7 +4273,7 @@ function addCracks7(){CRK7=[];for(let y=1;y<MH-1;y++)for(let x=1;x<MW-1;x++){if(
   CRK7.push({tx:x,ty:y,x:cx,y:cy,hp:3,done:0});const px=x*TS,py=y*TS;g.strokeStyle='rgba(0,0,0,.75)';g.lineWidth=1.5;g.beginPath();g.moveTo(px+6,py+4);g.lineTo(px+14,py+14);g.lineTo(px+10,py+22);g.lineTo(px+20,py+28);g.moveTo(px+14,py+14);g.lineTo(px+25,py+11);g.stroke()}}
 {const gl=genLevel;genLevel=function(){gl.apply(this,arguments);try{addCracks7()}catch(e){console.warn('v14 cracks',e)}}}
 function crackLoot7(c,by){c.done=1;if(NET.role==='guest')return;const r=R(),x=c.x,y=c.y;pickups.push(r<.45?mkItem('w',x,y,pick(['rifle','shotgun','rpg','flamer']),0):r<.7?mkItem('armor',x,y):r<.85?mkItem('hp',x,y):mkItem('gr',x,y,null,3));
- txt(x,y-30,TR('ТАЙНИК!','A STASH!'),'#ffe03c',1.3);S.pick&&S.pick();if(NET.role==='host'&&by&&isPl(by)){const sl=by.slot||0;CASH7[sl]=(CASH7[sl]||0)+40;txt(x,y-46,'+40','#3cffa0',1)}}
+ txt(x,y-30,TR('ТАЙНИК!','A STASH!'),'#ffe03c',1.3);S.pick&&S.pick()}
 function breakCrack7(c,by){breakWalls(c.x,c.y,8);if(NET.role==='host')NET.ev.push(['cw7',c.tx,c.ty]);crackLoot7(c,by)}
 {const mh=meleeHit;meleeHit=function(src,w){mh(src,w);if(NET.role==='guest'||!isPl(src))return;const hx=src.x+Math.cos(src.a)*22,hy=src.y+Math.sin(src.a)*22;
  for(const c of CRK7){if(c.done||hyp(c.x-hx,c.y-hy)>30)continue;c.hp-=w&&w.heavy?3:1;S.thud&&S.thud(c.x,c.y);for(let i=0;i<5;i++)parts.push({t:'g',x:c.x,y:c.y,z:8,vx:rr(-120,120),vy:rr(-120,120),vz:rr(40,120),life:1,s:rr(2,4),c:'#5a5048',rot:R()*7,vr:rr(-10,10),nb:1});if(c.hp<=0)breakCrack7(c,src);else txt(c.x,c.y-20,TR('ТРЕСК','CRACK'),'#bbb',.8)}}}
@@ -4360,7 +4337,7 @@ function makeBomb7(){BOMB7=null;if(SANDBOX||DM||HUNT||GOVM||ENDL||LI<2||R()>.5)r
 function upBomb7(dt){const b=BOMB7;if(!b||b.done)return;const pl=plAll().filter(q=>!q.dead);
  if(!b.arm){if(pl.some(q=>hyp(q.x-b.x,q.y-b.y)<500)){b.arm=1;banner={s:TR('БОМБА! ОБЕЗВРЕДЬ ЗА 75 СЕКУНД','A BOMB! DEFUSE IT IN 75 SECONDS'),t:2.5,c:'#ff2a4a'};S.alert&&S.alert()}return}
  b.t-=dt;const q=pl.find(q=>hyp(q.x-b.x,q.y-b.y)<34&&holdsUse(q));b.prog=q?b.prog+dt:Math.max(0,b.prog-dt*2);
- if(b.prog>=5){b.done=1;score+=1000;banner={s:TR('БОМБА ОБЕЗВРЕЖЕНА!','BOMB DEFUSED!'),t:2.5,c:'#3cffa0'};S.achieve&&S.achieve();if(NET.role==='host')for(const k in CASH7)CASH7[k]+=80;return}
+ if(b.prog>=5){b.done=1;score+=1000;banner={s:TR('БОМБА ОБЕЗВРЕЖЕНА!','BOMB DEFUSED!'),t:2.5,c:'#3cffa0'};S.achieve&&S.achieve();return}
  if(b.t<=0){b.done=1;for(let i=0;i<6;i++){const a=i/6*TAU;explode(b.x+Math.cos(a)*(i?90:0),b.y+Math.sin(a)*(i?90:0),true,null)}breakWalls(b.x,b.y,120);banner={s:TR('НЕ УСПЕЛ...','TOO LATE...'),t:2.5,c:'#ff2a4a'}}}
 function drawBomb7(){const b=BOMB7;if(!b||b.done)return;X.save();X.translate(b.x,b.y);X.fillStyle='#3a3a2a';X.fillRect(-10,-7,20,14);X.strokeStyle='#000';X.lineWidth=2;X.strokeRect(-10,-7,20,14);X.strokeStyle='#c02020';X.beginPath();X.moveTo(-10,-3);X.quadraticCurveTo(-18,-12,-6,-10);X.stroke();X.strokeStyle='#2060c0';X.beginPath();X.moveTo(10,2);X.quadraticCurveTo(18,10,6,9);X.stroke();
  X.fillStyle=b.arm&&Math.floor(T*(b.t<15?8:3))%2?'#ff2020':'#400';X.beginPath();X.arc(0,-2,3,0,TAU);X.fill();X.restore();
@@ -4473,7 +4450,7 @@ const FASTD7=new Map();
  G=document.createElement('canvas');g=G.getContext('2d');FC=null;OVL=null;return ll(i)}}
 // ================= V62: ВЕРСИЯ ИГРЫ В КООПЕ =================
 // Номер версии (поднимать с каждым выпуском). Разные версии у хоста и гостя — рассинхрон, поэтому громко предупреждаем обоих.
-const GAMEV=63;
+const GAMEV=64;
 function verWarn7(v,guest){const d=document.createElement('div'),o=v?'v'+v:TR('старая версия','an old version');
  d.style.cssText='position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:60;max-width:90vw;font:bold 15px "Courier New",monospace;padding:10px 16px;background:#5a0814;color:#fff;border:2px solid #ff2a4a;text-align:center';
  d.textContent=(guest?TR('У ХОСТА ','HOST HAS '):TR('У ГОСТЯ ','A GUEST HAS '))+o+TR(', У ТЕБЯ v',', YOU HAVE v')+GAMEV+TR(' — ВЕРСИИ РАЗНЫЕ, ОБНОВИТЕСЬ ДО ОДНОЙ',' — VERSIONS DIFFER, UPDATE TO THE SAME ONE');
@@ -4555,7 +4532,7 @@ addEventListener('wheel',e=>{if(state!=='play'||!P)return;if(NET.role==='guest')
 addEventListener('visibilitychange',()=>{if(document.hidden){MD=false;TCH.move=TCH.aim=null;TCH.btns={};setPause(true)}});
 
 // ================= ПАУЗА И НАСТРОЙКИ =================
-const PMI=[{id:'resume',l:()=>TR('ПРОДОЛЖИТЬ','RESUME')},{id:'chat',mp:1,l:()=>TR('ЧАТ','CHAT')},{id:'shop',mp:1,l:()=>TR('МАГАЗИН','SHOP')},{id:'torch',touch:1,l:()=>TR('ФОНАРЬ ВКЛ/ВЫКЛ','FLASHLIGHT ON/OFF')},{id:'rs7',touch:1,l:()=>TR('ЩИТ: ДОСТАТЬ/УБРАТЬ','SHIELD: RAISE/LOWER')},{id:'give7',touch:1,mp:1,l:()=>TR('ПЕРЕДАТЬ ВЕЩЬ НАПАРНИКУ','GIVE ITEM TO PARTNER')},{id:'restart',l:()=>TR('НАЧАТЬ УРОВЕНЬ ЗАНОВО','RESTART LEVEL')},{id:'set',l:()=>TR('НАСТРОЙКИ','SETTINGS')},{id:'music',sub:1,l:()=>TR('МУЗЫКА: ','MUSIC: ')+(MUS.on?TR('ВКЛ','ON'):TR('ВЫКЛ','OFF'))},{id:'sound',sub:1,l:()=>TR('ЗВУК: ','SOUND: ')+TR(['ВЫКЛ','ТИХО','ГРОМКО'],['OFF','LOW','LOUD'])[VOL]},{id:'lang',l:()=>TR('ЯЗЫК: РУССКИЙ','LANGUAGE: ENGLISH')},{id:'ctl',touch:1,l:()=>TR('НАСТРОЙКА УПРАВЛЕНИЯ','TOUCH CONTROLS')},{id:'gfx',sub:1,l:()=>TR('ГРАФИКА: ','GRAPHICS: ')+TR(['НИЗКАЯ','СРЕДНЯЯ','ВЫСОКАЯ'],['LOW','MEDIUM','HIGH'])[GFX.q]},{id:'shk',sub:1,l:()=>TR('ТРЯСКА ЭКРАНА: ','SCREEN SHAKE: ')+TR(['ВЫКЛ','СЛАБАЯ','ПОЛНАЯ'],['OFF','LOW','FULL'])[Math.round(GFX.sh*2)]},{id:'fps',sub:1,l:()=>TR('СЧЁТЧИК FPS: ','FPS COUNTER: ')+(GFX.fps?TR('ВКЛ','ON'):TR('ВЫКЛ','OFF'))},{id:'hl',sub:1,l:()=>TR('ПОДСВЕТКА ГЕРОЯ: ','HERO GLOW: ')+(GFX.hl?TR('ВКЛ','ON'):TR('ВЫКЛ','OFF'))},{id:'res',sub:1,l:()=>TR('ЧЁТКОСТЬ: ','SHARPNESS: ')+TR(['АВТО','МАКСИМУМ','ЭКОНОМИЯ'],['AUTO','MAXIMUM','SAVER'])[GFX.res]+' ('+DK.toFixed(1)+'×)'},{id:'cm',sub:1,l:()=>TR('КАМЕРА: ','CAMERA: ')+(GFX.cm?TR('ПО ЦЕНТРУ ('+(TOUCHMODE?'↔':'Z')+' — ОБЗОР)','CENTERED ('+(TOUCHMODE?'↔':'Z')+' — WIDE)'):TR('ОБЫЧНАЯ','NORMAL'))},{id:'menu',l:()=>TR('ВЫЙТИ В ГЛАВНОЕ МЕНЮ','QUIT TO MAIN MENU')},{id:'keys',sub:1,pc:1,l:()=>TR('НАЗНАЧЕНИЕ КЛАВИШ','KEY BINDINGS')},{id:'back',sub:1,l:()=>TR('← НАЗАД','← BACK')}];
+const PMI=[{id:'resume',l:()=>TR('ПРОДОЛЖИТЬ','RESUME')},{id:'chat',mp:1,l:()=>TR('ЧАТ','CHAT')},{id:'torch',touch:1,l:()=>TR('ФОНАРЬ ВКЛ/ВЫКЛ','FLASHLIGHT ON/OFF')},{id:'rs7',touch:1,l:()=>TR('ЩИТ: ДОСТАТЬ/УБРАТЬ','SHIELD: RAISE/LOWER')},{id:'give7',touch:1,mp:1,l:()=>TR('ПЕРЕДАТЬ ВЕЩЬ НАПАРНИКУ','GIVE ITEM TO PARTNER')},{id:'restart',l:()=>TR('НАЧАТЬ УРОВЕНЬ ЗАНОВО','RESTART LEVEL')},{id:'set',l:()=>TR('НАСТРОЙКИ','SETTINGS')},{id:'music',sub:1,l:()=>TR('МУЗЫКА: ','MUSIC: ')+(MUS.on?TR('ВКЛ','ON'):TR('ВЫКЛ','OFF'))},{id:'sound',sub:1,l:()=>TR('ЗВУК: ','SOUND: ')+TR(['ВЫКЛ','ТИХО','ГРОМКО'],['OFF','LOW','LOUD'])[VOL]},{id:'lang',l:()=>TR('ЯЗЫК: РУССКИЙ','LANGUAGE: ENGLISH')},{id:'ctl',touch:1,l:()=>TR('НАСТРОЙКА УПРАВЛЕНИЯ','TOUCH CONTROLS')},{id:'gfx',sub:1,l:()=>TR('ГРАФИКА: ','GRAPHICS: ')+TR(['НИЗКАЯ','СРЕДНЯЯ','ВЫСОКАЯ'],['LOW','MEDIUM','HIGH'])[GFX.q]},{id:'shk',sub:1,l:()=>TR('ТРЯСКА ЭКРАНА: ','SCREEN SHAKE: ')+TR(['ВЫКЛ','СЛАБАЯ','ПОЛНАЯ'],['OFF','LOW','FULL'])[Math.round(GFX.sh*2)]},{id:'fps',sub:1,l:()=>TR('СЧЁТЧИК FPS: ','FPS COUNTER: ')+(GFX.fps?TR('ВКЛ','ON'):TR('ВЫКЛ','OFF'))},{id:'hl',sub:1,l:()=>TR('ПОДСВЕТКА ГЕРОЯ: ','HERO GLOW: ')+(GFX.hl?TR('ВКЛ','ON'):TR('ВЫКЛ','OFF'))},{id:'res',sub:1,l:()=>TR('ЧЁТКОСТЬ: ','SHARPNESS: ')+TR(['АВТО','МАКСИМУМ','ЭКОНОМИЯ'],['AUTO','MAXIMUM','SAVER'])[GFX.res]+' ('+DK.toFixed(1)+'×)'},{id:'cm',sub:1,l:()=>TR('КАМЕРА: ','CAMERA: ')+(GFX.cm?TR('ПО ЦЕНТРУ ('+(TOUCHMODE?'↔':'Z')+' — ОБЗОР)','CENTERED ('+(TOUCHMODE?'↔':'Z')+' — WIDE)'):TR('ОБЫЧНАЯ','NORMAL'))},{id:'menu',l:()=>TR('ВЫЙТИ В ГЛАВНОЕ МЕНЮ','QUIT TO MAIN MENU')},{id:'keys',sub:1,pc:1,l:()=>TR('НАЗНАЧЕНИЕ КЛАВИШ','KEY BINDINGS')},{id:'back',sub:1,l:()=>TR('← НАЗАД','← BACK')}];
 let PMSUB=0;const pmItems=()=>PMI.filter(m=>(!m.touch||TOUCHMODE)&&!(m.pc&&TOUCHMODE)&&(!m.mp||NET.role)&&!m.sub===!PMSUB);
 function saveSettings(){try{localStorage.setItem('kg_set',JSON.stringify({vol:VOL,mus:MUS.on}))}catch(e){}}
 function setPause(v){
