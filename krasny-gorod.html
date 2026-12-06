@@ -1451,7 +1451,7 @@ function upParts(dt){
     p.x+=p.vx*dt;p.y+=p.vy*dt;const f=Math.pow(.08,dt);p.vx*=f;p.vy*=f;
     if(p.dmg){
      if(hardAt(p.x,p.y)){p.life=0;break}
-     for(const e of actors){if(e.dead||hyp(e.x-p.x,e.y-p.y)>=e.r+9)continue;if(e.burn<=0)bark(e,'burn');e.burn=4;e.burnSrc=p.src;e.lhb=p.src;e.hp-=dt*45;if(e.hp<=0)kill(e,R()*TAU,'f',10,p.src)}
+     for(const e of actors){if(e.dead||e.team===2||hyp(e.x-p.x,e.y-p.y)>=e.r+9)continue;if(e.burn<=0)bark(e,'burn');e.burn=4;e.burnSrc=p.src;e.lhb=p.src;e.hp-=dt*45;if(e.hp<=0)kill(e,R()*TAU,'f',10,p.src)}
      for(const c of corpses)if(!c.burnt&&!c.gone&&hyp(c.x-p.x,c.y-p.y)<14){c.burnt=1;c.smk=8}
      for(const br of barrels)if(!br.dead&&hyp(br.x-p.x,br.y-p.y)<14)hitBarrel(br,dt*40,p.src);
      for(const v of vehicles)if(!v.dead&&inVeh(v,p.x,p.y)){vdamage(v,dt*30,'f',p.src);p.life=0;break}
@@ -2947,11 +2947,12 @@ function edgeArrow(v,col,lbl,mark){const c=Math.cos(cam.rot),s=Math.sin(cam.rot)
  X.save();X.translate(ax,ay);X.rotate(a);X.beginPath();X.moveTo(14,0);X.lineTo(-8,-9);X.lineTo(-8,9);X.closePath();X.fill();X.stroke();X.restore();
  X.font='bold 11px "Courier New",monospace';X.textAlign='center';X.fillStyle='#fff';X.fillText(lbl,ax-Math.cos(a)*24,ay-Math.sin(a)*24)}
 const inRect=(b,x,y)=>x>(b.x-1)*TS&&x<(b.x+b.w+1)*TS&&y>(b.y-1)*TS&&y<(b.y+b.h+1)*TS;
-// enemy on an upper floor you are not on → point at the ground end of the stairs leading there
-function arrowTarget(e){const ub=buildings.find(b=>b.upper&&inRect(b,e.x,e.y));if(!ub||inRect(ub,P.x,P.y))return visPt(e.x,e.y);
- const pb=buildings.find(b=>b.upper&&inRect(b,P.x,P.y));let f=ub,st=null;
- for(let i=0;i<6;i++){const q=STAIRS.find(z=>z.ub===f);if(!q)break;st=q;if(q.b===pb||!q.b.upper)break;f=q.b}
- if(!st)return visPt(e.x,e.y);return Object.assign(visPt((st.gx+st.ex+.5)*TS,(st.gy+st.ey+.5)*TS),{st:1})}
+// враг на другом этаже → стрелка на лестницу своего этажа, с которой начинается кратчайший путь к нему (поиск в ширину по этажам)
+function arrowTarget(e){const fo=(x,y)=>buildings.find(b=>b.upper&&inRect(b,x,y))||'G',lo=st=>st.b.upper?st.b:'G',from=fo(P.x,P.y),to=fo(e.x,e.y);
+ if(from===to)return visPt(e.x,e.y);const first=new Map([[from,null]]),q=[from];
+ for(let h=0;h<q.length&&!first.has(to);h++){const f=q[h];for(const st of STAIRS){const a=lo(st),u=st.ub,n=a===f?u:u===f?a:null;if(n&&!first.has(n)){first.set(n,first.get(f)||{st,up:a===f});q.push(n)}}}
+ const w=first.get(to);if(!w)return visPt(e.x,e.y);const st=w.st,ox=w.up?0:st.dx,oy=w.up?0:st.dy;
+ return Object.assign(visPt((st.gx+st.ex+ox+.5)*TS,(st.gy+st.ey+oy+.5)*TS),{st:1})}
 function drawArrows(){
  if(state!=='play'||!P)return;const pv=visPt(P.x,P.y),m=v=>Math.round(hyp(v.x-pv.x,v.y-pv.y)/TS)+TR('м','m');
  for(const o of OPS)if(!o.dead){const v=visPt(o.x,o.y);edgeArrow(v,'#2ad0ff','P'+((o.slot||0)+1)+' '+m(v))}
@@ -4450,7 +4451,7 @@ const FASTD7=new Map();
  G=document.createElement('canvas');g=G.getContext('2d');FC=null;OVL=null;return ll(i)}}
 // ================= V62: ВЕРСИЯ ИГРЫ В КООПЕ =================
 // Номер версии (поднимать с каждым выпуском). Разные версии у хоста и гостя — рассинхрон, поэтому громко предупреждаем обоих.
-const GAMEV=76;
+const GAMEV=77;
 function verWarn7(v,guest){const d=document.createElement('div'),o=v?'v'+v:TR('старая версия','an old version');
  d.style.cssText='position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:60;max-width:90vw;font:bold 15px "Courier New",monospace;padding:10px 16px;background:#5a0814;color:#fff;border:2px solid #ff2a4a;text-align:center';
  d.textContent=(guest?TR('У ХОСТА ','HOST HAS '):TR('У ГОСТЯ ','A GUEST HAS '))+o+TR(', У ТЕБЯ v',', YOU HAVE v')+GAMEV+TR(' — ВЕРСИИ РАЗНЫЕ, ОБНОВИТЕСЬ ДО ОДНОЙ',' — VERSIONS DIFFER, UPDATE TO THE SAME ONE');
@@ -4810,6 +4811,12 @@ function hallFloor7(r,b){const px=r.x*TS,py=r.y*TS,pw=r.w*TS,ph=r.h*TS;
 {const dr=drawRoom;drawRoom=function(r,rnd){if(r.hall7){hallFloor7(r,r.hall7);return}dr(r,rnd)}}
 // президент не уходит с 4 этажа (иначе преследует по лестницам и оказывается ниже)
 {const u4=upV4;upV4=function(dt){u4(dt);if(!GOVM||NET.role==='guest'||!GOV.pres||GOV.pres.dead||!GOV.dais)return;const p=GOV.pres;if(govFl7(p.x,p.y)!==GOV.fl[3].id){p.x=GOV.dais.x;p.y=GOV.dais.y;p.path=null}}}
+// ---------- V77: учёных и заключённых (team 2) игрок ранить не может — ни оружием, ни взрывом, ни огнём, ни дверью, ни машиной
+const foe7=s=>!!s&&s.team===1&&!isPl(s); // союзникам вредят только враги
+{const d0=damage;damage=function(e,dmg,a,kind,src,g){if(e&&e.team===2&&!foe7(src))return;return d0(e,dmg,a,kind,src,g)}}
+{const k0=kill;kill=function(e,a,kind,dmg,src,g){if(e&&e.team===2&&!foe7(src)&&!foe7(e.lhb)){e.hp=Math.max(e.hp,1);return}return k0(e,a,kind,dmg,src,g)}}
+{const s0=stun;stun=function(e,t,a){if(e&&e.team===2)return;return s0(e,t,a)}}
+{const b0=burnAI;burnAI=function(e,dt){if(e.team===2){e.burn=0;return}return b0(e,dt)}}
 // ================= ВВОД =================
 const K={};let MX=innerWidth*DK/2,MY=innerHeight*DK/2,MD=false;
 addEventListener('keydown',e=>{
