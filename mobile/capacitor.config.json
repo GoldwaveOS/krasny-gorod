@@ -1,5 +1,11 @@
 {
   "appId": "io.github.goldwaveos.krasnygorod",
   "appName": "КРАСНЫЙ ГОРОД",
-  "webDir": "www"
+  "webDir": "www",
+  "plugins": {
+    "SystemBars": {
+      "hidden": true,
+      "insetsHandling": "disable"
+    }
+  }
 }

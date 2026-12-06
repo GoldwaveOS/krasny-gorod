@@ -17,5 +17,8 @@ window.kg={
   if(html.length<100000||!html.includes('КРАСНЫЙ ГОРОД')||!html.includes('<\/script>'))throw new Error('файл обновления повреждён');
   try{localStorage.setItem('kgHtml',html);localStorage.setItem('kgV',String(v))}catch(e){localStorage.removeItem('kgHtml');throw new Error('нет места в памяти')}
   boot();return v}};
+// во весь экран: системные панели прячутся при запуске (capacitor.config) и снова — при возврате в игру
+const SB=window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.SystemBars,hideBars=()=>{if(SB)SB.hide().catch(()=>{})};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)hideBars()});addEventListener('focus',hideBars);hideBars();
 boot();
 </script></body></html>

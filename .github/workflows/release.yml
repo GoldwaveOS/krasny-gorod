@@ -46,6 +46,10 @@ jobs:
           npx cap add android
           # игра горизонтальная; номер версии apk = номер версии игры (иначе apk не встанет поверх старого)
           sed -i '0,/<activity/s/<activity/<activity android:screenOrientation="sensorLandscape"/' android/app/src/main/AndroidManifest.xml
+          # вырез камеры: в горизонтали игра заходит и в него (без чёрной полосы сбоку)
+          ST=android/app/src/main/res/values/styles.xml
+          sed -i -E 's#(<style name="AppTheme\.NoActionBar[^"]*"[^>]*>)#\1<item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>#' $ST
+          grep -q windowLayoutInDisplayCutoutMode $ST || echo "::warning::вырез камеры не настроен — нет AppTheme.NoActionBar в styles.xml"
           sed -i -E "s/versionCode [0-9]+/versionCode $V/; s/versionName \"[^\"]*\"/versionName \"v$V\"/" android/app/build.gradle
           (cd android && ./gradlew assembleRelease --no-daemon -q)
           BT=$ANDROID_HOME/build-tools/$(ls $ANDROID_HOME/build-tools | sort -V | tail -1)
