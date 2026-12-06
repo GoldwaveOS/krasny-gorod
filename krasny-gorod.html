@@ -1348,7 +1348,7 @@ function spawnVehicle(type){
  if(!best)return;
  const v=mkVehicle(type,best.x,best.y,best.a);v.s=D.max*.7;
  vehicles.push(v);engStart(v);
- banner={s:TR({police:'ПОДКРЕПЛЕНИЕ!',crazy:'ПСИХ ЗА РУЛЁМ!',btr:'БТР!',tank:'ТАНК!!!'},{police:'BACKUP!',crazy:'MANIAC BEHIND THE WHEEL!',btr:'APC!',tank:'TANK!!!'})[type],t:2.2,c:type==='tank'?'#ff2a2a':'#2ad0ff'};
+ banner={s:TR({police:'ПОДКРЕПЛЕНИЕ!',crazy:'ПСИХ ЗА РУЛЁМ!',btr:'БТР!',tank:'ТАНК!!!',van:'ОМОН!',amb:'СКОРАЯ!',fire:'ПОЖАРНЫЕ!',car:'МАШИНА!'},{police:'BACKUP!',crazy:'MANIAC BEHIND THE WHEEL!',btr:'APC!',tank:'TANK!!!',van:'RIOT POLICE!',amb:'AMBULANCE!',fire:'FIREFIGHTERS!',car:'A CAR!'})[type],t:2.2,c:type==='tank'?'#ff2a2a':'#2ad0ff'};
 }
 // точки по всему периметру корпуса (шаг ≤12px), чтобы угол стены не проскочил между ними
 function vPts(D){if(D.pts)return D.pts;const hl=D.len/2-2,hw=D.wid/2-1,p=[[0,0]],nu=Math.ceil(hl*2/12),nw=Math.ceil(hw*2/12);for(let i=0;i<=nu;i++){const u=-hl+i*hl*2/nu;p.push([u,hw],[u,-hw])}for(let i=1;i<nw;i++){const w=-hw+i*hw*2/nw;p.push([hl,w],[-hl,w])}return D.pts=p}
@@ -1382,7 +1382,7 @@ function destroyV(v,src){
  wrecks.push({x:v.x,y:v.y,a:v.a,D:v.D,type:v.type,tur:v.tur,t:25,seed:v.seed,blood:v.blood,s:0,dist:0,steer:0,recoil:0,flash:0,col:v.col});
  for(const k of crewIn){const e=makeActor(k,v.x+rr(-10,10),v.y+rr(-10,10));actors.push(e);e.lhb=src;damage(e,999,R()*TAU,'x',src,true)}
  if(src===P)addScore(v.x,v.y,v.D.score);
- if(v.type!=='car')banner={s:TR({police:'МИГАЛКА В ХЛАМ!',crazy:'ПРИПАРКОВАН!',btr:'БТР УНИЧТОЖЕН!',tank:'ТАНК УНИЧТОЖЕН!',car:'ТАЧКА В ХЛАМ!'},{police:'COP CAR WRECKED!',crazy:'PARKED FOR GOOD!',btr:'APC DESTROYED!',tank:'TANK DESTROYED!',car:'CAR WRECKED!'})[v.type],t:2.2,c:'#ffe03c'};
+ if(v.type!=='car')banner={s:TR({police:'МИГАЛКА В ХЛАМ!',crazy:'ПРИПАРКОВАН!',btr:'БТР УНИЧТОЖЕН!',tank:'ТАНК УНИЧТОЖЕН!',car:'ТАЧКА В ХЛАМ!',van:'ФУРГОН ОМОНА В ХЛАМ!',amb:'СКОРАЯ В ХЛАМ!',fire:'ПОЖАРНАЯ В ХЛАМ!'},{police:'COP CAR WRECKED!',crazy:'PARKED FOR GOOD!',btr:'APC DESTROYED!',tank:'TANK DESTROYED!',car:'CAR WRECKED!',van:'RIOT VAN WRECKED!',amb:'AMBULANCE WRECKED!',fire:'FIRE TRUCK WRECKED!'})[v.type],t:2.2,c:'#ffe03c'};
 }
 function upVehicle(v,dt){
  const D=v.D,dP=P?hyp(P.x-v.x,P.y-v.y):9999;
@@ -4450,7 +4450,7 @@ const FASTD7=new Map();
  G=document.createElement('canvas');g=G.getContext('2d');FC=null;OVL=null;return ll(i)}}
 // ================= V62: ВЕРСИЯ ИГРЫ В КООПЕ =================
 // Номер версии (поднимать с каждым выпуском). Разные версии у хоста и гостя — рассинхрон, поэтому громко предупреждаем обоих.
-const GAMEV=69;
+const GAMEV=70;
 function verWarn7(v,guest){const d=document.createElement('div'),o=v?'v'+v:TR('старая версия','an old version');
  d.style.cssText='position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:60;max-width:90vw;font:bold 15px "Courier New",monospace;padding:10px 16px;background:#5a0814;color:#fff;border:2px solid #ff2a4a;text-align:center';
  d.textContent=(guest?TR('У ХОСТА ','HOST HAS '):TR('У ГОСТЯ ','A GUEST HAS '))+o+TR(', У ТЕБЯ v',', YOU HAVE v')+GAMEV+TR(' — ВЕРСИИ РАЗНЫЕ, ОБНОВИТЕСЬ ДО ОДНОЙ',' — VERSIONS DIFFER, UPDATE TO THE SAME ONE');
@@ -5051,7 +5051,7 @@ function hud(){
   SLOTS.forEach((s,i)=>{const own=s==='melee'||P.inv.own[s],nm=s==='melee'?wName(P.inv.melee):wName(s);X.fillStyle=id===s?'#ff2a8a':own?'#e0e0e0':'#555';X.fillText(`${i+1} ${own?nm:'—'}`,W-24,H-238+i*18)});
   X.fillStyle='#3cffa0';X.fillText(TR('G ГРАНАТЫ: ','G GRENADES: ')+P.inv.gr+TR('    F МОЛОТОВ: ','    F MOLOTOV: ')+(P.inv.mol||0),W-24,H-118);
  }
- if(banner){X.globalAlpha=Math.min(1,banner.t*2);neon(banner.s,W/2,H*.2,Math.min(64,W/14),'#fff',banner.c||'#ff2a8a','center',Math.sin(T*3)*.04);X.globalAlpha=1}
+ if(banner){X.globalAlpha=Math.min(1,banner.t*2);if(banner.s!=null)neon(banner.s,W/2,H*.2,Math.min(64,W/14),'#fff',banner.c||'#ff2a8a','center',Math.sin(T*3)*.04);X.globalAlpha=1}
  // осталось мало врагов — стрелки на краях экрана и «!» над теми, кто прячется под крышей
  if(!objDone&&left>0&&left<=6&&state==='play'){
   const tg=[];for(const e of actors)if(e.team===1&&!e.down&&!e.dead)tg.push(e);for(const v of vehicles)if(vHostile(v))tg.push(v);
