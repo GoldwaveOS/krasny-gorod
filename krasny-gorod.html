@@ -2630,8 +2630,8 @@ function addGuest(w,raw){
  if(NET.conns.length>=3){w.send({t:'full'});setTimeout(()=>w.close(),300);return}
  const slot=[1,2,3].find(s=>!NET.conns.some(c=>c.pl.slot===s));
  const pl=Object.assign(newPlayer(),PCOL[slot],{slot,inp:null,acts:[]});if(P&&state!=='menu'){pl.x=P.x+30*slot;pl.y=P.y+20}
- const c={w,pl};NET.conns.push(c);OPS.push(pl);w.send({t:'hi',slot});
- const onMsg=m=>{if(m.t==='i'){pl.inp=m;pl.acts=pl.acts.concat(m.acts||[])}else if(m.t==='lk'){const n=sanitizeLook(m.lk),ch=JSON.stringify(n)!==JSON.stringify(NET.lks[slot]);NET.lks[slot]=n;if(ch)lobbyRefresh()}};const onClose=()=>{delete NET.lks[slot];NET.conns=NET.conns.filter(x=>x!==c);OPS=OPS.filter(x=>x!==pl);banner={s:TR('ИГРОК ВЫШЕЛ','A PLAYER LEFT'),t:2,c:'#ff8a2a'};lobbyRefresh()};
+ const c={w,pl};NET.conns.push(c);OPS.push(pl);w.send({t:'hi',slot,v:GAMEV});
+ const onMsg=m=>{if(m.t==='i'){pl.inp=m;pl.acts=pl.acts.concat(m.acts||[])}else if(m.t==='lk'){if(m.v!==GAMEV&&!c.vw7){c.vw7=1;verWarn7(m.v,0)}const n=sanitizeLook(m.lk),ch=JSON.stringify(n)!==JSON.stringify(NET.lks[slot]);NET.lks[slot]=n;if(ch)lobbyRefresh()}};const onClose=()=>{delete NET.lks[slot];NET.conns=NET.conns.filter(x=>x!==c);OPS=OPS.filter(x=>x!==pl);banner={s:TR('ИГРОК ВЫШЕЛ','A PLAYER LEFT'),t:2,c:'#ff8a2a'};lobbyRefresh()};
  if(raw){raw.onmessage=e=>{try{onMsg(JSON.parse(e.data))}catch(x){}};raw.onclose=onClose}
  banner={s:TR('ИГРОК ','PLAYER ')+(slot+1)+TR(' ПОДКЛЮЧИЛСЯ',' JOINED'),t:2,c:'#3cffa0'};lobbyRefresh();
 }
@@ -2646,7 +2646,7 @@ async function netJoinPJ(code,onOk,onErr){
  rj=setInterval(()=>{if(NET.peer!==S)return clearInterval(rj);if(!got)S.pub(T+'/h',{t:'join',id})},3000);
  setTimeout(()=>{if(NET.peer!==S||NET.host)return;clearInterval(rj);onErr(!S.up.length?TR('Ни один сервер связи не доступен — используй «длинный код»','No signal server reachable — use the long code'):got?TR('Прямое соединение не прошло (NAT/DPI). Попробуй «длинный код» или другую сеть','Direct link failed (NAT/DPI). Try the long code or another network'):TR('Игра с таким кодом не найдена','No game with this code'))},20000);
 }
-function netMsg(m){if(m.t==='lb'){const j=JSON.stringify([m,NET.me]);if(j===NET.lbj)return;NET.lbj=j;NET.lobby=m;guestLobby();return}if(m.t==='hi'){NET.me=m.slot;netSend({t:'lk',lk:LOOK});guestLobby()}else if(m.t==='full'){netClose();netUIErr(TR('В игре уже 4 игрока','The game is full'))}else if(m.t==='s')applySnap(m)}
+function netMsg(m){if(m.t==='lb'){const j=JSON.stringify([m,NET.me]);if(j===NET.lbj)return;NET.lbj=j;NET.lobby=m;guestLobby();return}if(m.t==='hi'){NET.me=m.slot;if(m.v!==GAMEV)verWarn7(m.v,1);netSend({t:'lk',lk:LOOK,v:GAMEV});guestLobby()}else if(m.t==='full'){netClose();netUIErr(TR('В игре уже 4 игрока','The game is full'))}else if(m.t==='s')applySnap(m)}
 function netBye(){if(!NET.role)return;const r=netClose();banner={s:TR('СОЕДИНЕНИЕ ПОТЕРЯНО','CONNECTION LOST'),t:3,c:'#ff2a4a'};if(r==='guest')toMenu()}
 // ---- запасной вариант без сервера: длинные коды вручную, 1 гость
 async function waitIce(pc){await new Promise(r=>{if(pc.iceGatheringState==='complete')return r();pc.addEventListener('icecandidate',e=>{if(!e.candidate)r();else if(e.candidate.type==='srflx')setTimeout(r,400)});pc.addEventListener('icegatheringstatechange',()=>{if(pc.iceGatheringState==='complete')r()});setTimeout(r,5000)})}
@@ -3440,7 +3440,7 @@ function drawLookHead(c,lk,x,y){
 function lookCanvas(lk,size,sc){const cv=document.createElement('canvas');cv.width=cv.height=size;cv.style.cssText='position:static;inset:auto;display:block;width:'+size+'px;height:'+size+'px;touch-action:auto';const cx=cv.getContext('2d'),MX0=X;
  const e={x:0,y:0,a:-PI/2,vx:0,vy:0,walk:0,limbs:{head:1,la:1,ra:1,ll:1,rl:1},stumps:[],st:'',burn:0,flash:0,recoil:0,swing:0,wind:0,gore:0,sd:3,body:'#888',skin:lk.skin,lkPrev:lk};
  X=cx;try{X.setTransform(sc,0,0,sc,size/2,size/2);drawHuman(e)}catch(err){}finally{X=MX0}return cv}
-function saveLook(){try{localStorage.setItem('kg_look',JSON.stringify(LOOK))}catch(e){}if(NET.role==='guest')netSend({t:'lk',lk:LOOK});if(NET.role==='host'){lobbyRefresh()}if(NET.role==='guest')guestLobby()}
+function saveLook(){try{localStorage.setItem('kg_look',JSON.stringify(LOOK))}catch(e){}if(NET.role==='guest')netSend({t:'lk',lk:LOOK,v:GAMEV});if(NET.role==='host'){lobbyRefresh()}if(NET.role==='guest')guestLobby()}
 // ---- общий вид окон-оверлеев
 function overlay(z){const d=document.createElement('div');d.style.cssText=`position:fixed;inset:0;z-index:${z||60};background:rgba(8,2,14,.96);color:#fff;font:15px "Courier New",monospace;display:flex;flex-direction:column;align-items:center;gap:8px;padding:16px;overflow:auto;box-sizing:border-box;text-align:center`;
  for(const ev of['keydown','keyup','wheel'])d.addEventListener(ev,e=>e.stopPropagation(),{passive:true});d.tabIndex=-1;document.body.appendChild(d);setTimeout(()=>d.focus(),0);
@@ -3494,7 +3494,7 @@ function guestLobby(){
  btn(TR('ВЫЙТИ ИЗ ЛОББИ','LEAVE LOBBY'),()=>{netClose();netUIClose()},'#444');
 }
 // лобби и внешность — повтор раз в секунду: канал без гарантии доставки
-{const nt=netTick;netTick=function(dt){nt(dt);if(!NET.role)return;if((NET.lbT=(NET.lbT||0)-dt)>0)return;NET.lbT=state==='menu'?1:3;if(NET.role==='host'&&NET.conns.length&&state==='menu')lobbyCast();else if(NET.role==='guest'&&NET.host)netSend({t:'lk',lk:LOOK})}}
+{const nt=netTick;netTick=function(dt){nt(dt);if(!NET.role)return;if((NET.lbT=(NET.lbT||0)-dt)>0)return;NET.lbT=state==='menu'?1:3;if(NET.role==='host'&&NET.conns.length&&state==='menu')lobbyCast();else if(NET.role==='guest'&&NET.host)netSend({t:'lk',lk:LOOK,v:GAMEV})}}
 // ---- новые ачивки (у гостей засчитываются через события хоста 'ach')
 ACH.push(
  {id:'postal',n:{ru:'Going Postal',en:'Going Postal'},d:{ru:'Убей 100 врагов. Открывает комплект одежды',en:'Kill 100 enemies. Unlocks an outfit'},stat:'kills',goal:100},
@@ -4471,6 +4471,13 @@ const FASTD7=new Map();
 // не дожидаясь сборщика мусора, и рисуем уровень в новый холст земли — меньше занятой видеопамяти.
 {const ll=loadLevel;loadLevel=function(i){for(const c of[G,FC,OVL,...buildings.map(b=>b.rc)])if(c)c.width=c.height=0;
  G=document.createElement('canvas');g=G.getContext('2d');FC=null;OVL=null;return ll(i)}}
+// ================= V62: ВЕРСИЯ ИГРЫ В КООПЕ =================
+// Номер версии (поднимать с каждым выпуском). Разные версии у хоста и гостя — рассинхрон, поэтому громко предупреждаем обоих.
+const GAMEV=62;
+function verWarn7(v,guest){const d=document.createElement('div'),o=v?'v'+v:TR('старая версия','an old version');
+ d.style.cssText='position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:60;max-width:90vw;font:bold 15px "Courier New",monospace;padding:10px 16px;background:#5a0814;color:#fff;border:2px solid #ff2a4a;text-align:center';
+ d.textContent=(guest?TR('У ХОСТА ','HOST HAS '):TR('У ГОСТЯ ','A GUEST HAS '))+o+TR(', У ТЕБЯ v',', YOU HAVE v')+GAMEV+TR(' — ВЕРСИИ РАЗНЫЕ, ОБНОВИТЕСЬ ДО ОДНОЙ',' — VERSIONS DIFFER, UPDATE TO THE SAME ONE');
+ document.body.appendChild(d);setTimeout(()=>d.remove(),12000)}
 // ================= V61: ОБНОВЛЕНИЕ В EXE =================
 // Только в exe (оболочка даёт window.kg): в главном меню кнопка сверяет версию с GitHub и ставит новую версию игры.
 if(window.kg){const bt=document.createElement('button');let info=null;
