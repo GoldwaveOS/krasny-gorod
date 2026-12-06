@@ -1,0 +1,72 @@
+# Релиз по тегу vNN: собирает exe (Windows) и apk (Android) из krasny-gorod.html и выкладывает их вместе с html.
+name: release
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+
+jobs:
+  exe:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - name: Build exe
+        shell: bash
+        run: |
+          V=${GITHUB_REF_NAME#v}
+          cd app && npm ci
+          cp ../krasny-gorod.html game.html && printf '%s' "$V" > version.txt
+          npx electron-builder --win portable --publish never
+          mv dist/KrasnyGorod.exe "../KrasnyGorod-v$V.exe"
+      - uses: actions/upload-artifact@v4
+        with: { name: exe, path: 'KrasnyGorod-v*.exe' }
+
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - name: Build and sign apk
+        env:
+          KS_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          KS_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          V=${GITHUB_REF_NAME#v}
+          test -n "$KS_B64" || { echo "нет секрета ANDROID_KEYSTORE_B64"; exit 1; }
+          cd mobile && npm ci
+          mkdir -p www && cp ../krasny-gorod.html www/index.html
+          npx cap add android
+          # игра горизонтальная; номер версии apk = номер версии игры (иначе apk не встанет поверх старого)
+          sed -i '0,/<activity/s/<activity/<activity android:screenOrientation="sensorLandscape"/' android/app/src/main/AndroidManifest.xml
+          sed -i -E "s/versionCode [0-9]+/versionCode $V/; s/versionName \"[^\"]*\"/versionName \"v$V\"/" android/app/build.gradle
+          (cd android && ./gradlew assembleRelease --no-daemon -q)
+          BT=$ANDROID_HOME/build-tools/$(ls $ANDROID_HOME/build-tools | sort -V | tail -1)
+          echo "$KS_B64" | base64 -d > ks.p12
+          $BT/zipalign -p 4 android/app/build/outputs/apk/release/app-release-unsigned.apk aligned.apk
+          $BT/apksigner sign --ks ks.p12 --ks-type PKCS12 --ks-pass env:KS_PASS --ks-key-alias krasnygorod --out "../KrasnyGorod-v$V.apk" aligned.apk
+          rm ks.p12
+      - uses: actions/upload-artifact@v4
+        with: { name: apk, path: 'KrasnyGorod-v*.apk' }
+
+  release:
+    needs: [exe, apk]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { path: out, merge-multiple: true }
+      - run: cp krasny-gorod.html "out/krasny-gorod-${GITHUB_REF_NAME}.html"
+      - uses: softprops/action-gh-release@v2
+        with:
+          name: КРАСНЫЙ ГОРОД ${{ github.ref_name }}
+          files: out/*
+          body: |
+            **Windows:** `KrasnyGorod-${{ github.ref_name }}.exe` — один файл, запускать как есть. При первом запуске Windows может предупредить: «Подробнее» → «Выполнить в любом случае». Дальше обновляется кнопкой в меню игры.
+            **Android:** `KrasnyGorod-${{ github.ref_name }}.apk` — разрешить установку из этого источника. Новая версия ставится поверх старой, сохранения остаются.
+            **Браузер:** `krasny-gorod-${{ github.ref_name }}.html` — открыть в браузере.

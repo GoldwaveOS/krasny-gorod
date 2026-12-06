@@ -1,0 +1,7 @@
+node_modules/
+dist/
+selftest.json
+app/game.html
+app/version.txt
+mobile/www/
+mobile/android/

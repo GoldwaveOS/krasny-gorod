@@ -1,0 +1,39 @@
+{
+  "name": "krasny-gorod",
+  "productName": "KrasnyGorod",
+  "version": "1.0.0",
+  "private": true,
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "selftest": "electron . --selftest",
+    "dist": "electron-builder --win portable --publish never"
+  },
+  "devDependencies": {
+    "@electron/packager": "^20.3.1",
+    "electron": "^45.6.1",
+    "electron-builder": "^26.18.0"
+  },
+  "description": "КРАСНЫЙ ГОРОД",
+  "author": "GoldwaveOS",
+  "build": {
+    "appId": "io.github.goldwaveos.krasnygorod",
+    "productName": "KrasnyGorod",
+    "files": [
+      "main.js",
+      "preload.js",
+      "game.html",
+      "version.txt"
+    ],
+    "directories": {
+      "output": "dist"
+    },
+    "win": {
+      "target": "portable",
+      "signAndEditExecutable": false
+    },
+    "portable": {
+      "artifactName": "KrasnyGorod.exe"
+    }
+  }
+}

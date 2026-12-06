@@ -1,4 +1,7 @@
 # КРАСНЫЙ ГОРОД
 
-Обновления для exe-версии игры. Оболочка (KrasnyGorod.exe) по кнопке в меню сверяет `version.json`
-и скачивает отсюда новый `krasny-gorod.html`.
+Скачать: раздел **Releases** справа — exe для Windows, apk для Android, html для браузера.
+
+- `krasny-gorod.html` + `version.json` — отсюда exe-версия берёт обновления (кнопка в меню игры).
+- `app/` — оболочка exe (Electron), `mobile/` — оболочка apk (Capacitor).
+- Релиз собирается сам (`.github/workflows/release.yml`) при push тега `vNN`.
