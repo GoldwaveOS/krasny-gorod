@@ -4450,7 +4450,7 @@ const FASTD7=new Map();
  G=document.createElement('canvas');g=G.getContext('2d');FC=null;OVL=null;return ll(i)}}
 // ================= V62: ВЕРСИЯ ИГРЫ В КООПЕ =================
 // Номер версии (поднимать с каждым выпуском). Разные версии у хоста и гостя — рассинхрон, поэтому громко предупреждаем обоих.
-const GAMEV=67;
+const GAMEV=68;
 function verWarn7(v,guest){const d=document.createElement('div'),o=v?'v'+v:TR('старая версия','an old version');
  d.style.cssText='position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:60;max-width:90vw;font:bold 15px "Courier New",monospace;padding:10px 16px;background:#5a0814;color:#fff;border:2px solid #ff2a4a;text-align:center';
  d.textContent=(guest?TR('У ХОСТА ','HOST HAS '):TR('У ГОСТЯ ','A GUEST HAS '))+o+TR(', У ТЕБЯ v',', YOU HAVE v')+GAMEV+TR(' — ВЕРСИИ РАЗНЫЕ, ОБНОВИТЕСЬ ДО ОДНОЙ',' — VERSIONS DIFFER, UPDATE TO THE SAME ONE');
@@ -4586,6 +4586,12 @@ function extraTouch7(all){if(!P)return[];const R=stickR(),B=[];
 // щит ОМОНа гостю: заряд в снимке (без него у гостя не видно кнопки)
 {const sn=snap;snap=function(){const s=sn();s.RS7=plAll().map(q=>[q.slot||0,Math.round(q.inv.rs7||0),q.rs7up?1:0]);return s}}
 {const as=applySnap;applySnap=function(s){as(s);if(s.RS7&&P){const r=s.RS7.find(a=>a[0]===NET.me);if(r){P.inv.rs7=r[1];P.rs7up=r[2]}}}}
+// ================= V68: ПУЛЕМЁТЧИК ВИДИТ МАШИНЫ =================
+// Пулемётчик в гнезде занят пулемётом: по рации не зовёт (раньше 3.4 с стоял и не стрелял).
+{const tr=tryRadio;tryRadio=function(e){if(e&&e.nest7)return;tr(e)}}
+// Мотор слышно: игрок за рулём ближе 460 и без стены между — пулемётчик замечает сразу, с любой стороны (конус узкий, машина его проскакивала).
+{const pc=perceive;perceive=function(e){pc(e);if(!e.nest7||e.sees||e.dead||e.down||e.surr||!UNAWARE(e.st))return;const q=nearestPl(e);if(!q||q.dead||!q.car||hyp(q.x-e.x,q.y-e.y)>460||!los(e.x,e.y,q.x,q.y))return;
+ e.sus=0;e.sees=true;lvlSpotted=1;e.lk={x:q.x,y:q.y};e.lastSeen=T;e.st='combat';e.react=.35*DF().react;e.path=null;e.fa=Math.atan2(q.y-e.y,q.x-e.x);bark(e,'spot');alertAll(e);txt(e.x,e.y-34,'!','#ff2a4a',1.6);if(T>alertSting){alertSting=T+1.2;S.alert()}}}
 // ================= ВВОД =================
 const K={};let MX=innerWidth*DK/2,MY=innerHeight*DK/2,MD=false;
 addEventListener('keydown',e=>{
