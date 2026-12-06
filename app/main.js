@@ -12,14 +12,17 @@ const localV=()=>{try{return +fs.readFileSync(verF,'utf8')||0}catch{return 0}};
 // первая установка или в exe лежит версия новее скачанной — кладём встроенную
 function ensureGame(){if(localV()>=bundledV&&fs.existsSync(gameF))return;fs.mkdirSync(dir,{recursive:true});fs.copyFileSync(path.join(__dirname,'game.html'),gameF);fs.writeFileSync(verF,String(bundledV))}
 
-async function remoteV(){const r=await fetch(RAW+'version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw new Error('HTTP '+r.status);const v=+(await r.json()).v;if(!v)throw new Error('bad version.json');return v}
+// GitHub API отдаёт свежий файл сразу (raw.githubusercontent кэширует до 5 минут); кончился лимит API — берём через raw
+const API='https://api.github.com/repos/GoldwaveOS/krasny-gorod/contents/';
+async function getFile(name){if(!process.env.KG_RAW)try{const r=await fetch(API+name+'?ref=main&t='+Date.now(),{headers:{Accept:'application/vnd.github.raw'},cache:'no-store'});if(r.ok)return r}catch(e){}
+ const r=await fetch(RAW+name+'?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw new Error('HTTP '+r.status);return r}
+async function remoteV(){const r=await getFile('version.json');const v=+(await r.json()).v;if(!v)throw new Error('bad version.json');return v}
 
 let win;
 ipcMain.handle('kg-check',async()=>({local:localV(),remote:await remoteV()}));
 ipcMain.handle('kg-update',async()=>{
  const v=await remoteV();if(v<=localV())return localV();
- const r=await fetch(RAW+'krasny-gorod.html?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw new Error('HTTP '+r.status);
- const html=await r.text();
+ const html=await (await getFile('krasny-gorod.html')).text();
  // недокачанный или чужой файл не ставим — игра осталась бы сломанной
  if(html.length<100000||!html.includes('КРАСНЫЙ ГОРОД')||!html.includes('</script>'))throw new Error('файл обновления повреждён');
  fs.writeFileSync(gameF+'.tmp',html);fs.renameSync(gameF+'.tmp',gameF);fs.writeFileSync(verF,String(v));
