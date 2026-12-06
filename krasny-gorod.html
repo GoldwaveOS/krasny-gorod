@@ -4450,7 +4450,7 @@ const FASTD7=new Map();
  G=document.createElement('canvas');g=G.getContext('2d');FC=null;OVL=null;return ll(i)}}
 // ================= V62: ВЕРСИЯ ИГРЫ В КООПЕ =================
 // Номер версии (поднимать с каждым выпуском). Разные версии у хоста и гостя — рассинхрон, поэтому громко предупреждаем обоих.
-const GAMEV=68;
+const GAMEV=69;
 function verWarn7(v,guest){const d=document.createElement('div'),o=v?'v'+v:TR('старая версия','an old version');
  d.style.cssText='position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:60;max-width:90vw;font:bold 15px "Courier New",monospace;padding:10px 16px;background:#5a0814;color:#fff;border:2px solid #ff2a4a;text-align:center';
  d.textContent=(guest?TR('У ХОСТА ','HOST HAS '):TR('У ГОСТЯ ','A GUEST HAS '))+o+TR(', У ТЕБЯ v',', YOU HAVE v')+GAMEV+TR(' — ВЕРСИИ РАЗНЫЕ, ОБНОВИТЕСЬ ДО ОДНОЙ',' — VERSIONS DIFFER, UPDATE TO THE SAME ONE');
@@ -4592,6 +4592,19 @@ function extraTouch7(all){if(!P)return[];const R=stickR(),B=[];
 // Мотор слышно: игрок за рулём ближе 460 и без стены между — пулемётчик замечает сразу, с любой стороны (конус узкий, машина его проскакивала).
 {const pc=perceive;perceive=function(e){pc(e);if(!e.nest7||e.sees||e.dead||e.down||e.surr||!UNAWARE(e.st))return;const q=nearestPl(e);if(!q||q.dead||!q.car||hyp(q.x-e.x,q.y-e.y)>460||!los(e.x,e.y,q.x,q.y))return;
  e.sus=0;e.sees=true;lvlSpotted=1;e.lk={x:q.x,y:q.y};e.lastSeen=T;e.st='combat';e.react=.35*DF().react;e.path=null;e.fa=Math.atan2(q.y-e.y,q.x-e.x);bark(e,'spot');alertAll(e);txt(e.x,e.y-34,'!','#ff2a4a',1.6);if(T>alertSting){alertSting=T+1.2;S.alert()}}}
+// ================= V69: ТРУПЫ В ШКАФАХ =================
+// Тащишь тело к свободному шкафу — E «В ШКАФ»: тело пропадает (одно на шкаф), сам туда уже не спрячешься.
+// Шкаф сломали — тело вываливается и его могут найти.
+const wardFree7=w=>!w.occ&&!w.c7;
+function nearWardBody7(q){return q?WARDS.find(w=>wardFree7(w)&&hyp(w.x-q.x,w.y-q.y)<48):null}
+function hideInWard7(){const w=nearWardBody7(P),c=P&&P.drag;if(!w||!c)return;c.gone=1;w.c7=c;P.drag=null;stampBlood(w.x+rr(-6,6),w.y+14,3.5);S.thud(w.x,w.y);txt(w.x,w.y-26,TR('СПРЯТАН В ШКАФ','HIDDEN IN THE WARDROBE'),'#2ad0ff',1.2);heroSay('hide')}
+nearWard=function(){return P?WARDS.find(w=>wardFree7(w)&&hyp(w.x-P.x,w.y-P.y)<44):null};
+{const ca=ctxAction;ctxAction=function(){const a=ca();if(a&&a.id==='drop'&&nearWardBody7(P))return{id:'wardbody',l:TR('В ШКАФ','INTO THE WARDROBE')};return a}}
+{const da=doAction;doAction=function(){const a=ctxAction();if(a&&a.id==='wardbody'){hideInWard7();return}da()}}
+{const fb=furnBreak;furnBreak=function(f){const w=f.n==='wardrobe'&&WARDS.find(w=>w.c7&&hyp(w.x-(f.x+f.w/2)*TS,w.y-(f.y+f.h/2)*TS)<=4),was=f.broken;fb(f);
+ if(w&&!was&&NET.role!=='guest'&&w.c7!==1){const c=w.c7;w.c7=null;c.gone=0;c.x=w.x;c.y=w.y;c.found=0;if(!corpses.includes(c))corpses.push(c)}}}
+{const sn=snap;snap=function(){const s=sn();s.WB7=WARDS.reduce((a,w,i)=>(w.c7&&a.push(i),a),[]);return s}}
+{const as=applySnap;applySnap=function(s){as(s);if(s.WB7){const B=new Set(s.WB7);WARDS.forEach((w,i)=>{w.c7=B.has(i)?w.c7||1:null})}}}
 // ================= ВВОД =================
 const K={};let MX=innerWidth*DK/2,MY=innerHeight*DK/2,MD=false;
 addEventListener('keydown',e=>{
