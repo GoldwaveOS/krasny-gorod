@@ -4450,7 +4450,7 @@ const FASTD7=new Map();
  G=document.createElement('canvas');g=G.getContext('2d');FC=null;OVL=null;return ll(i)}}
 // ================= V62: ВЕРСИЯ ИГРЫ В КООПЕ =================
 // Номер версии (поднимать с каждым выпуском). Разные версии у хоста и гостя — рассинхрон, поэтому громко предупреждаем обоих.
-const GAMEV=71;
+const GAMEV=72;
 function verWarn7(v,guest){const d=document.createElement('div'),o=v?'v'+v:TR('старая версия','an old version');
  d.style.cssText='position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:60;max-width:90vw;font:bold 15px "Courier New",monospace;padding:10px 16px;background:#5a0814;color:#fff;border:2px solid #ff2a4a;text-align:center';
  d.textContent=(guest?TR('У ХОСТА ','HOST HAS '):TR('У ГОСТЯ ','A GUEST HAS '))+o+TR(', У ТЕБЯ v',', YOU HAVE v')+GAMEV+TR(' — ВЕРСИИ РАЗНЫЕ, ОБНОВИТЕСЬ ДО ОДНОЙ',' — VERSIONS DIFFER, UPDATE TO THE SAME ONE');
@@ -4692,6 +4692,93 @@ const NSD7={n:0,last:new Map()},ACACHE7=new Map();
 // (системные панели Android прячет плагин SystemBars оболочки; игра — в кадре, поэтому ищем его и у родителя)
 function hideBars7(){let C7=window.Capacitor;try{if(!C7&&parent!==window)C7=parent.Capacitor}catch(e){}const sb=C7&&C7.Plugins&&C7.Plugins.SystemBars;if(sb&&sb.hide)sb.hide().catch(()=>{})}
 addEventListener('touchstart',hideBars7,{passive:true});document.addEventListener('visibilitychange',()=>{if(!document.hidden)hideBars7()});hideBars7();
+// ================= V72: СНАЙПЕРКА, КУВАЛДА, ВЕНТИЛЯЦИЯ, ДРОН, СНЕГ, ПОГОНЯ =================
+// ---------- 1. снайперская винтовка вместо арбалета (тот же слот и та же добыча)
+Object.assign(WD.flamer,{n:'СНАЙПЕРКА',ne:'SNIPER RIFLE',dmg:160,cd:1.1,sp:.003,pel:1,spd:2600,mag:5,ammo:10,max:30,sh:7,snd:[900,1.4,.35],len:28,two:1,col:'#3a4a3a'});delete WD.flamer.bolt;delete WD.flamer.silent;
+// со снайперкой камера смотрит далеко вперёд по прицелу и чуть отъезжает
+{const uc=upCam;upCam=function(dt){const sn=state==='play'&&P&&!P.dead&&!P.car&&P.inv.w==='flamer'&&!TOUCHMODE&&!GFX.cm;if(!sn){uc(dt);return}const mw=mouseWorld;mouseWorld=()=>{const m=mw();return{x:P.x+(m.x-P.x)*2.3,y:P.y+(m.y-P.y)*2.3}};try{uc(dt)}finally{mouseWorld=mw}cam.z*=.84}}
+
+// ---------- 2. кувалда пробивает стены: 3 удара по одной клетке; шумно. Стену к пустоте (край этажа) не пробить.
+const WHP7=new Map();
+function sledgeWall7(tx,ty,src){if(tget(tx,ty)!==4||tx<1||ty<1||tx>=MW-1||ty>=MH-1)return;if([[1,0],[-1,0],[0,1],[0,-1]].some(([a,b])=>tget(tx+a,ty+b)===8))return;
+ const i=ty*MW+tx,h=(WHP7.has(i)?WHP7.get(i):3)-1,cx=(tx+.5)*TS,cy=(ty+.5)*TS;WHP7.set(i,h);noise(cx,cy,480,src);S.thud&&S.thud(cx,cy);shake=Math.max(shake,5);
+ for(let k=0;k<6;k++)parts.push({t:'g',x:cx,y:cy,z:8,vx:rr(-120,120),vy:rr(-120,120),vz:rr(40,140),life:1,s:2,c:L.pal.wall||'#555',rot:0,vr:6,nb:1});
+ if(h<=0){WHP7.delete(i);breakWalls(cx,cy,TS*.5);if(NET.role==='host')NET.ev.push(['sw7',tx,ty]);txt(cx,cy-20,TR('ПРОЛОМ!','BREACH!'),'#ffe03c',1)}}
+{const mp=meleeP;meleeP=function(){mp();if(P&&P.inv.w==='melee'&&P.inv.melee==='sledge')sledgeWall7(Math.floor((P.x+Math.cos(P.a)*28)/TS),Math.floor((P.y+Math.sin(P.a)*28)/TS),P)}}
+
+// ---------- 3. вентиляция: в больших зданиях пара решёток в разных комнатах; E — пролезть (1.6 с, тебя не видно)
+let VENTS7=[];
+function makeVents7(){VENTS7=[];if(SANDBOX||DM||HUNT||ENDL)return;
+ for(const b of buildings){if(b.upper||b.w*b.h<150||!b.rooms||b.rooms.length<3)continue;const rnd=mulberry((L.seed||1)*131+b.id*7); // одинаково у хоста и гостей
+  const rs=b.rooms.filter(r=>r.w>=3&&r.h>=3);if(rs.length<2)continue;const pickT=r=>{for(let t=0;t<30;t++){const x=r.x+Math.floor(rnd()*r.w),y=r.y+Math.floor(rnd()*r.h);if(map[y*MW+x]===3)return{x:(x+.5)*TS,y:(y+.5)*TS}}return null};
+  let A=null,Bv=null;for(let t=0;t<20&&!(A&&Bv);t++){const r1=rs[Math.floor(rnd()*rs.length)],r2=rs[Math.floor(rnd()*rs.length)];if(r1===r2)continue;const a=pickT(r1),c=pickT(r2);if(a&&c&&hyp(a.x-c.x,a.y-c.y)>6*TS){A=a;Bv=c}}
+  if(A&&Bv){const v1={x:A.x,y:A.y},v2={x:Bv.x,y:Bv.y};v1.to=v2;v2.to=v1;VENTS7.push(v1,v2)}}}
+const nearVent7=q=>q&&VENTS7.find(v=>hyp(v.x-q.x,v.y-q.y)<24);
+{const ca=ctxAction;ctxAction=function(){const a=ca();if((!a||a.id==='drag')&&P&&!P.drag&&!P.vt7&&!P.car&&nearVent7(P))return{id:'vent7',l:TR('ВЕНТИЛЯЦИЯ','AIR VENT')};return a}}
+{const da=doAction;doAction=function(){const a=ctxAction();if(a&&a.id==='vent7'){const v=nearVent7(P);P.vt7={to:v.to,t:1.6,sx:P.x,sy:P.y};S.metal&&S.metal(P.x,P.y);txt(P.x,P.y-28,TR('ЛЕЗУ...','CRAWLING...'),'#2ad0ff',1);return}da()}}
+function upVents7(q,dt){const v=q.vt7;if(!v)return;q.x=v.sx;q.y=v.sy;q.vx=q.vy=0;v.t-=dt;if(v.t>0)return;q.vt7=null;q.x=v.to.x+14;q.y=v.to.y;q.tx=null;S.metal&&S.metal(q.x,q.y)}
+{const cs=canSpot;canSpot=function(e){if(P&&P.vt7)return 0;return cs(e)}}
+{const dh=drawHuman;drawHuman=function(e){if(e.vt7)return;dh(e)}}
+function drawVents7(){for(const v of VENTS7){X.save();X.translate(v.x,v.y);X.fillStyle='#2a2c30';X.strokeStyle='#000';X.lineWidth=1.5;X.fillRect(-9,-7,18,14);X.strokeRect(-9,-7,18,14);X.strokeStyle='#5a5e66';X.lineWidth=1.5;for(let k=-6;k<=6;k+=4){X.beginPath();X.moveTo(-7,k*.9);X.lineTo(7,k*.9);X.stroke()}X.restore()}}
+// гостю: прыжки через вентиляцию и канализацию выполняем и у него самого (позицию гостя ведёт гость; хост повторяет то же)
+{const nk=netKey;netKey=function(c){if(c==='KeyE'&&P&&!P.dead){const a=ctxAction();if(a&&(a.id==='vent7'||a.id==='sewer'))doAction()}nk(c)}}
+{const tb=touchBtn;touchBtn=function(id){if(id==='act'&&NET.role==='guest'&&P&&!P.dead&&state==='play'){const a=ctxAction();if(a&&(a.id==='vent7'||a.id==='sewer'))doAction()}tb(id)}}
+
+// ---------- 4. полицейский дрон с прожектором (с 4-го уровня, не всегда): засёк на улице — наводит полицию; сбивается пулями
+let DR7=null;
+function makeDrone7(){DR7=null;if(NET.role==='guest'||SANDBOX||DM||HUNT||GOVM||ENDL||LI<3||R()>.6)return;const i=randTile(j=>map[j]===1&&hyp(tcx(j)-startP.x,tcy(j)-startP.y)>700);if(i>=0)DR7={x:tcx(i),y:tcy(i),tx:tcx(i),ty:tcy(i),a:0,hp:45,spot:0,dead:0,wt:0,ft:0,fl:0}}
+function upDrone7(dt){const d=DR7;if(!d||d.dead)return;d.fl=Math.max(0,d.fl-dt);
+ let seen=null;for(const q of plAll())if(!q.dead&&!q.hid&&!q.vt7&&bmap[tidx(q.x,q.y)]<0&&hyp(q.x-d.x,q.y-d.y)<72){seen=q;break}
+ if(seen){if(d.spot<=0){lvlSpotted=1;banner={s:TR('ДРОН ЗАСЁК ТЕБЯ!','THE DRONE SPOTTED YOU!'),t:1.8,c:'#2ad0ff'};S.alert&&S.alert()}d.spot=4;d.lkx=seen.x;d.lky=seen.y}else d.spot-=dt;
+ if(d.spot>0){d.tx=d.lkx;d.ty=d.lky;d.ft-=dt;if(d.ft<=0){d.ft=1;for(const e of actors)if(e.team===1&&!e.dead&&!e.down&&!e.surr&&!e.cuff7&&hyp(e.x-d.lkx,e.y-d.lky)<1100){if(UNAWARE(e.st)){e.st='search';e.path=null}e.lk={x:d.lkx,y:d.lky};e.hurry=T+6;e.sus=Math.max(e.sus||0,.6)}}}
+ else{d.wt-=dt;if(d.wt<=0||hyp(d.tx-d.x,d.ty-d.y)<20){d.wt=rr(4,8);const i=randTile(j=>map[j]<=2&&j<(GH7||MH)*MW);if(i>=0){d.tx=tcx(i);d.ty=tcy(i)}}}
+ const sp=d.spot>0?170:85,dx=d.tx-d.x,dy=d.ty-d.y,l=hyp(dx,dy);if(l>4){d.x+=dx/l*Math.min(l,sp*dt);d.y+=dy/l*Math.min(l,sp*dt);d.a=Math.atan2(dy,dx)}
+ for(const b of bullets){if(b.life<=0||!isPl(b.src))continue;const px=b.x-b.vx/60,py=b.y-b.vy/60,vx=b.x-px,vy=b.y-py,l2=vx*vx+vy*vy||1,t=clamp(((d.x-px)*vx+(d.y-py)*vy)/l2,0,1);
+  if(hyp(px+vx*t-d.x,py+vy*t-d.y)<14){b.life=0;d.hp-=b.dmg||25;d.fl=.12;for(let k=0;k<4;k++)parts.push({t:'spark',x:d.x,y:d.y,vx:rr(-200,200),vy:rr(-200,200),life:.2,ml:.2});S.metal&&S.metal(d.x,d.y);
+   if(d.hp<=0){d.dead=1;score+=150;banner={s:TR('ДРОН СБИТ!','DRONE DOWN!'),t:1.8,c:'#3cffa0'};for(let k=0;k<14;k++)parts.push({t:'spark',x:d.x,y:d.y,vx:rr(-300,300),vy:rr(-300,300),life:.4,ml:.4});S.crack&&S.crack(d.x,d.y)}break}}}
+function drawDrone7(){const d=DR7;if(!d)return;if(d.dead){X.save();X.translate(d.x,d.y);X.rotate(.6);X.strokeStyle='#222';X.lineWidth=3;X.beginPath();X.moveTo(-10,-10);X.lineTo(10,10);X.moveTo(10,-10);X.lineTo(-10,10);X.stroke();X.restore();return}
+ X.save();X.globalCompositeOperation='lighter';glow(d.x,d.y,78,d.spot>0?'255,80,80':'200,220,255',d.spot>0?.55:.35);X.restore();
+ X.fillStyle='rgba(0,0,0,.25)';X.beginPath();X.ellipse(d.x+16,d.y+20,12,8,0,0,TAU);X.fill();
+ X.save();X.translate(d.x,d.y-14);X.rotate(d.a+PI/4);X.strokeStyle=d.fl>0?'#fff':'#1a1a1e';X.lineWidth=3;X.beginPath();X.moveTo(-11,-11);X.lineTo(11,11);X.moveTo(11,-11);X.lineTo(-11,11);X.stroke();
+ X.fillStyle='rgba(180,180,190,.35)';for(const[u,w]of[[-11,-11],[11,11],[11,-11],[-11,11]]){X.beginPath();X.arc(u,w,6,0,TAU);X.fill()}
+ X.fillStyle='#2a2a30';X.fillRect(-5,-5,10,10);X.fillStyle=Math.floor(T*6)%2?'#ff2a4a':'#2a6aff';X.fillRect(-2,-2,4,4);X.restore()}
+{const dn=drawNight;drawNight=function(tf){const d=DR7&&!DR7.dead?DR7:null,l=d&&{x:d.x,y:d.y,r:55,t:1,ml:1};if(l)lights.push(l);try{dn(tf)}finally{if(l){const i=lights.indexOf(l);if(i>=0)lights.splice(i,1)}}}}
+
+// ---------- 5. снег (уровень «Ферма»): следы на снегу у всех; по следам игрока враги идут; бег по снегу тише
+Object.assign(LEVELS[2],{snow:1});Object.assign(LEVELS[2].pal,{grass:'#dfe4ec',dirt:'#c6cbd4',tree:'#2e4a3e'});
+function snowSteps7(dt){if(!L.snow||state!=='play')return;const ps=plAll();if(P&&!ps.includes(P))ps.push(P);for(const q of[...ps,...actors]){if(q.dead||q.car||q.vt7)continue;const px=q.px7==null?q.x:q.px7,py=q.py7==null?q.y:q.py7;q.sd7=(q.sd7||0)+hyp(q.x-px,q.y-py);q.px7=q.x;q.py7=q.y;if(q.sd7<22||q.sd7>200){if(q.sd7>200)q.sd7=0;continue}q.sd7=0;q.sf7=!q.sf7;
+ if(tget(Math.floor(q.x/TS),Math.floor(q.y/TS))!==0)continue;const a=Math.atan2(q.vy||0,q.vx||1),s=q.sf7?1:-1,x=q.x+Math.cos(a+PI/2)*4*s,y=q.y+Math.sin(a+PI/2)*4*s;
+ g.save();g.translate(x,y);g.rotate(a);g.fillStyle='rgba(120,135,160,.35)';g.beginPath();g.ellipse(0,0,4.5,2.4,0,0,TAU);g.fill();g.restore();
+ if(isPl(q)&&NET.role!=='guest'){blood.push({x,y,a:1,t:T,found:0,snow7:1});if(blood.length>320)blood.shift()}}} // a=1: «тут кровь» не кричат (порог 1.5), а по цепочке следов идут
+function snowSpot7(e){if(!L.snow||e.team!==1||e.boss||!UNAWARE(e.st))return;e.ss7=(e.ss7||0)-1;if(e.ss7>0)return;e.ss7=3;
+ for(const m of blood){if(!m.snow7||m.found||T-m.t>25)continue;const d=hyp(m.x-e.x,m.y-e.y);if(d<8||d>220||Math.abs(adiff(e.a,Math.atan2(m.y-e.y,m.x-e.x)))>1||!los(e.x,e.y,m.x,m.y))continue;
+  m.found=1;e.st='search';e.lk={x:m.x,y:m.y};e.path=null;e.trail=m.t;e.sus=Math.max(e.sus||0,.5);e.talk=TR('СЛЕДЫ... СВЕЖИЕ.','TRACKS... FRESH ONES.');e.tt=1.4;txt(e.x,e.y-34,'?','#ffe03c',1);return}}
+{const pc=perceive;perceive=function(e){pc(e);if(L.snow&&!e.sees)snowSpot7(e)}}
+{const nz=noise;noise=function(x,y,r,src,soft){if(L.snow&&soft&&r<=150&&isPl(src))r*=.65;return nz(x,y,r,src,soft)}}
+function drawSnow7(){X.fillStyle='rgba(240,245,255,.75)';for(let i=0;i<140;i++){const sp=30+(i%5)*12,x=((i*97.3+T*(14+i%3*9)+Math.sin(T*.7+i)*20)%W+W)%W,y=((i*53.7+T*sp)%H+H)%H,s=1+(i%3)*.7;X.fillRect(x,y,s,s)}}
+{const po=post;post=function(card){po(card);if(!card&&L.snow&&state==='play')withUI(drawSnow7)}}
+
+// ---------- 6. погоня: пока игрок за рулём, полицейские машины таранят; попадания по ним могут пробить шину (медленнее)
+{const uv=upVehicle;upVehicle=function(v,dt){if(v.type==='police'&&!v.dead&&!v.driver&&NET.role!=='guest'){
+  if(P&&P.car&&!P.dead&&(v.st==='arrive'||v.st==='ram')){v.st='ram';v.ch7=1;v.ns=0;if((v.stk||0)>3)v.stk=0}
+  else if(v.ch7&&v.st==='ram'&&(!P||!P.car)){v.st='arrive';v.ch7=0;v.at=0}}
+ return uv(v,dt)}}
+{const vd=vdamage;vdamage=function(v,dmg,kind,src){vd(v,dmg,kind,src);if(v.dead||kind!=='b'||!isPl(src)||v.type==='car'||(v.flat7||0)>=3||R()>.12)return;v.flat7=(v.flat7||0)+1;v.D=Object.assign({},VD[v.type],{max:VD[v.type].max*(1-.22*v.flat7),turn:VD[v.type].turn*(1-.12*v.flat7)});txt(v.x,v.y-26,TR('ШИНА!','TIRE!'),'#ffe03c',1);S.ric&&S.ric(v.x,v.y)}}
+
+// ---------- цикл, уровень, сеть, справка
+{const u4=upV4;upV4=function(dt){u4(dt);if(state!=='play'||NET.role==='guest')return;upDrone7(dt)}}
+{const fv=updFloorView;updFloorView=function(dt){fv(dt);if(state!=='play'||PAUSED)return;const ps=plAll();if(P&&!ps.includes(P))ps.push(P); // у гостя plAll() — без него самого
+ for(const q of ps)upVents7(q,dt);snowSteps7(dt)}}
+{const lv=loadLevel;loadLevel=function(i){lv(i);WHP7.clear();makeVents7();makeDrone7()}}
+{const vw=v6World;v6World=function(){vw();drawDrone7()}}
+{const dm=drawMarks;drawMarks=function(vis){dm(vis);drawVents7()}}
+{const sn=snap;snap=function(){const s=sn();const d=DR7;s.DR7=d?[Math.round(d.x),Math.round(d.y),+d.a.toFixed(2),d.spot>0?1:0,d.dead?1:0,d.fl>0?1:0]:0;s.FL7=vehicles.filter(v=>v.flat7).map(v=>[v.nid,v.flat7]);return s}}
+{const as=applySnap;applySnap=function(s){as(s);if('DR7'in s){if(s.DR7){const[x,y,a,sp,dd,fl]=s.DR7;DR7=Object.assign(DR7||{},{x,y,a,spot:sp?1:0,dead:dd,fl:fl?.1:0})}else DR7=null}
+ for(const ev of s.E||[])if(ev[0]==='sw7'&&tget(ev[1],ev[2])===4)breakWalls((ev[1]+.5)*TS,(ev[2]+.5)*TS,TS*.5)}}
+{const hu=helpUI;helpUI=function(){hu();const d=[...document.querySelectorAll('div[tabindex]')].pop();if(!d)return;const close=d.lastElementChild,box=document.createElement('div');box.style.cssText='max-width:760px;text-align:left;line-height:1.5;font-size:14px';
+ for(const s of[TR('Снайперка (вместо арбалета): мощный выстрел, камера смотрит далеко по прицелу.','Sniper rifle (replaces the crossbow): a heavy shot; the camera looks far ahead along your aim.'),TR('Кувалда пробивает стены: три удара в одно место — пролом. Громко.','The sledgehammer breaks walls: three hits in one spot make a breach. Loud.'),TR('Вентиляция в больших зданиях: E у решётки — пролезть в другую комнату незаметно.','Air vents in big buildings: E at a grate — crawl to another room unseen.'),TR('Полицейский дрон: заметит тебя на улице — наведёт полицию. Сбей его.','Police drone: if it spots you outdoors it calls in the police. Shoot it down.'),TR('Снег: следы видны, враги идут по твоим следам; бег по снегу тише.','Snow: tracks show and enemies follow yours; running on snow is quieter.'),TR('Погоня: пока ты за рулём, полиция таранит. Стреляй по машинам — пробьёшь шину.','Chase: while you drive, police cars ram you. Shoot them — you may pop a tire.')]){const x=document.createElement('div');x.textContent='• '+s;box.appendChild(x)}d.insertBefore(box,close)}}
+// враг, подобравший снайперку, не убивает с одного выстрела
+{const sh=shoot;shoot=function(src,w,a){const n=bullets.length;sh(src,w,a);if(w===WD.flamer&&!isPl(src))for(let i=n;i<bullets.length;i++)if(bullets[i].src===src)bullets[i].dmg=45}}
 // ================= ВВОД =================
 const K={};let MX=innerWidth*DK/2,MY=innerHeight*DK/2,MD=false;
 addEventListener('keydown',e=>{
