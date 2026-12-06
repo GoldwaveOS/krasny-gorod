@@ -34,11 +34,12 @@ jobs:
         with: { distribution: temurin, java-version: 21 }
       - name: Build and sign apk
         env:
-          KS_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
-          KS_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          # один секрет: «пароль:ключ_в_base64»
+          SIGN: ${{ secrets.ANDROID_SIGNING }}
         run: |
           V=${GITHUB_REF_NAME#v}
-          test -n "$KS_B64" || { echo "нет секрета ANDROID_KEYSTORE_B64"; exit 1; }
+          test -n "$SIGN" || { echo "нет секрета ANDROID_SIGNING"; exit 1; }
+          export KS_PASS="${SIGN%%:*}" KS_B64="${SIGN#*:}"
           cd mobile && npm ci
           mkdir -p www && cp ../krasny-gorod.html www/index.html
           npx cap add android
