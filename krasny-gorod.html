@@ -4450,7 +4450,7 @@ const FASTD7=new Map();
  G=document.createElement('canvas');g=G.getContext('2d');FC=null;OVL=null;return ll(i)}}
 // ================= V62: ВЕРСИЯ ИГРЫ В КООПЕ =================
 // Номер версии (поднимать с каждым выпуском). Разные версии у хоста и гостя — рассинхрон, поэтому громко предупреждаем обоих.
-const GAMEV=75;
+const GAMEV=76;
 function verWarn7(v,guest){const d=document.createElement('div'),o=v?'v'+v:TR('старая версия','an old version');
  d.style.cssText='position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:60;max-width:90vw;font:bold 15px "Courier New",monospace;padding:10px 16px;background:#5a0814;color:#fff;border:2px solid #ff2a4a;text-align:center';
  d.textContent=(guest?TR('У ХОСТА ','HOST HAS '):TR('У ГОСТЯ ','A GUEST HAS '))+o+TR(', У ТЕБЯ v',', YOU HAVE v')+GAMEV+TR(' — ВЕРСИИ РАЗНЫЕ, ОБНОВИТЕСЬ ДО ОДНОЙ',' — VERSIONS DIFFER, UPDATE TO THE SAME ONE');
@@ -4481,7 +4481,7 @@ function drawAlarm7(){if(Math.floor(T*4)%2)return;X.save();X.globalCompositeOper
 
 // ---------- 3. пожар: огонь перекидывается на мебель и прожигает двери; долго горит — приезжают пожарные
 let FIRE7T=0,FTRK7=0;
-function upFireSpread7(dt){if(NET.role==='guest'||SANDBOX)return;
+function upFireSpread7(dt){if(NET.role==='guest'||SANDBOX||GOVM)return;
  for(const f of fires.slice()){f.sp7=(f.sp7||rr(.4,.8))-dt;if(f.sp7>0||f.t<1)continue;f.sp7=rr(.6,1.2);
   for(const b of buildings)for(const r of b.rooms||[])for(const fu of r.furn||[]){if(fu.burn7||fires.length>=24)continue;const cx=(fu.x+fu.w/2)*TS,cy=(fu.y+fu.h/2)*TS;if(hyp(cx-f.x,cy-f.y)>f.r+Math.max(fu.w,fu.h)*TS/2+56)continue;
    fu.burn7=1;fires.push({x:cx,y:cy,r:34+8*Math.max(fu.w,fu.h),t:rr(25,35),src:f.src});S.fire&&S.fire(cx,cy)}
@@ -4626,7 +4626,8 @@ genGov=function(){
  exitP={x:MW*TS+1e6,y:startP.y};
  const H1=top+2*(GFH7+5)+2,nm=new Uint8Array(MW*H1).fill(8),nb=new Int16Array(MW*H1).fill(-1);nm.set(map);nb.set(bmap);map=nm;bmap=nb;MH=H1;
  const c2=2+GFW7+4,r2=top+GFH7+5;
- const fl=[[2,top],[c2,top],[2,r2],[c2,r2]].map(([sx,sy])=>{const ub=makeBuilding(sx,sy,GFW7,GFH7,rnd,5,1);ub.upper=1;ub.base=B;ub.ofx=sx-B.x;ub.ofy=sy-B.y;return ub});
+ const fl=[[2,top],[c2,top],[2,r2],[c2,r2]].map(([sx,sy],i)=>{const ub=makeBuilding(sx,sy,GFW7,GFH7,rnd,i===2?0:5,1);ub.upper=1;ub.base=B;ub.ofx=sx-B.x;ub.ofy=sy-B.y;return ub});
+ {const H=fl[2];for(const r of H.rooms){for(const f of(r.furn||[]).slice())clearFurn(f);r.furn=[];r.hall7=H}} // 4 этаж — президентский зал
  B.up=fl[0];B.fdx=fl[0].ofx;B.fdy=fl[0].ofy;
  const sts=[linkFloors(B,fl[0],rnd),linkFloors(fl[0],fl[1],rnd),linkFloors(fl[1],fl[2],rnd),linkFloors(B,fl[3],rnd)];
  console.assert(sts.every(Boolean),'дом правительства: не нашлось места под лестницу');
@@ -4642,12 +4643,12 @@ govSpawn=function(){
  const spot=b=>{for(let t=0;t<30;t++){const r=pick(b.rooms),sp=r&&roomSpot(r);if(sp&&(b!==B||hyp(sp.x-startP.x,sp.y-startP.y)>420))return sp}return null};
  const put=(b,kind,n)=>{for(let k=0,m=Math.max(1,Math.round(n*(kind==='deputy'?1:dc)));k<m;k++){const sp=spot(b);if(sp)actors.push(makeActor(kind,sp.x+rr(-5,5),sp.y+rr(-5,5)))}};
  put(B,'riot',5);put(B,'sobr',4);put(B,'police',5);put(B,'dog',2);
- put(f2,'fbi',6);put(f2,'deputy',4);put(f2,'sobr',3);
- put(f3,'fbi',5);put(f3,'sobr',6);put(f3,'deputy',4);
- put(f4,'sobr',6);put(f4,'fbi',5);put(f4,'deputy',3);
+ put(f2,'fbi',7);put(f2,'deputy',5);put(f2,'sobr',5);
+ put(f3,'fbi',7);put(f3,'sobr',8);put(f3,'deputy',5);
+ 
  put(bas,'riot',5);put(bas,'dog',2);
  for(const kind of['sci','sci','sci','sci','prisoner','prisoner','prisoner','prisoner','prisoner']){const sp=spot(bas);if(sp)actors.push(makeActor(kind,sp.x,sp.y))}
- {let best=null,ba=0;for(const r of f4.rooms)if(r.w*r.h>ba){ba=r.w*r.h;best=r}const sp=best&&roomSpot(best)||spot(f4);if(sp)GOV.pres=makeBoss('president',sp.x,sp.y)}
+ {const d=hallDais7(f4);GOV.dais=d;GOV.pres=makeBoss('president',d.x,d.y)} // на троне в конце зала
  for(const b of[B,f2,f3]){const sp=spot(b);if(sp)pickups.push(mkItem('key',sp.x,sp.y))}
  for(const b of GOV.fl)for(const r of b.rooms)if(R()<.35){const sp=roomSpot(r);if(!sp)continue;const q=R();pickups.push(q<.3?mkItem('hp',sp.x,sp.y):q<.45?mkItem('armor',sp.x,sp.y):q<.6?mkItem('gr',sp.x,sp.y,null,2):mkItem('w',sp.x,sp.y,pick(L.loot),0))}
  spawnBarrels();setupPatrols();spawnV3();setupSwitches();
@@ -4791,6 +4792,24 @@ function goldTrim7(){g.fillStyle='#d4af37';for(let y=1;y<MH-1;y++)for(let x=1;x<
  for(const k in FURN){if(k==='plant'||k==='tub'||k==='machine'||k==='hay')continue;keep[k]=[FURN[k][2],FURN[k][3]];FURN[k][2]='#f1ebde';FURN[k][3]='#cfa940'}
  try{rs.apply(this,a)}finally{for(const k in keep){FURN[k][2]=keep[k][0];FURN[k][3]=keep[k][1]}}goldTrim7()}}
 {const lv=loadLevel;loadLevel=function(i){lv(i);if(L.gov)for(const d of doors)if(!d.arm7)d.col='#c9a640'}} // золотые двери
+// ================= V76: ДОМ ПРАВИТЕЛЬСТВА — ЗАЛ ПРЕЗИДЕНТА, ЭТАЖИ НЕ СЛЫШАТ ДРУГ ДРУГА =================
+// Шум и общая тревога — только в пределах своего этажа (каждый этаж — своё «здание» в bmap).
+const govFl7=(x,y)=>bmap[tidx(x,y)];
+{const nz=noise;noise=function(x,y,r,src,soft){if(!GOVM)return nz(x,y,r,src,soft);const f=govFl7(x,y),all=actors;actors=all.filter(e=>govFl7(e.x,e.y)===f);try{return nz(x,y,r,src,soft)}finally{actors=all}}}
+{const aa=alertAll;alertAll=function(e){if(!GOVM||!e)return aa(e);const f=govFl7(e.x,e.y),all=actors;actors=all.filter(o=>o===e||govFl7(o.x,o.y)===f);try{return aa(e)}finally{actors=all}}}
+// зал президента (4 этаж): ковровая дорожка от лестницы к трону, мрамор, золото
+function hallDais7(b){const st=STAIRS.find(s=>s.ub===b),cy=(b.y+b.h/2)*TS,L1={x:(b.x+3.5)*TS,y:cy},R1={x:(b.x+b.w-3.5)*TS,y:cy};if(!st)return R1;
+ const ax=(st.gx+st.dx+st.ex*3+.5)*TS,ay=(st.gy+st.dy+st.ey*3+.5)*TS;return hyp(L1.x-ax,L1.y-ay)>hyp(R1.x-ax,R1.y-ay)?L1:R1}
+function hallFloor7(r,b){const px=r.x*TS,py=r.y*TS,pw=r.w*TS,ph=r.h*TS;
+ for(let y=0;y<r.h;y++)for(let x=0;x<r.w;x++){g.fillStyle=(x+y)%2?'#f4efe4':'#e6dcc6';g.fillRect(px+x*TS,py+y*TS,TS,TS)}
+ g.strokeStyle='rgba(212,175,55,.35)';g.lineWidth=1;for(let x=0;x<=r.w;x+=2){g.beginPath();g.moveTo(px+x*TS,py);g.lineTo(px+x*TS,py+ph);g.stroke()}
+ const cy=(b.y+b.h/2)*TS;g.fillStyle='#8e0f1c';g.fillRect(px+TS,cy-TS*1.5,pw-2*TS,TS*3);g.fillStyle='#d4af37';g.fillRect(px+TS,cy-TS*1.5,pw-2*TS,4);g.fillRect(px+TS,cy+TS*1.5-4,pw-2*TS,4);
+ const d=hallDais7(b);g.fillStyle='#d4af37';g.beginPath();g.arc(d.x,d.y,TS*2.6,0,TAU);g.fill();g.fillStyle='#b8952e';g.beginPath();g.arc(d.x,d.y,TS*2.1,0,TAU);g.fill();
+ g.fillStyle='#f1e2a8';g.beginPath();for(let k=0;k<10;k++){const a=-PI/2+k*PI/5,rr2=k%2?TS*.7:TS*1.6;g.lineTo(d.x+Math.cos(a)*rr2,d.y+Math.sin(a)*rr2)}g.closePath();g.fill();
+ for(const sx of[-1,1]){const fx=d.x+(d.x<px+pw/2?TS*1.2:-TS*1.2),fy=d.y+sx*TS*3.2;g.fillStyle='#6a5a3a';g.fillRect(fx-2,fy-TS,4,TS*2);g.fillStyle=sx<0?'#f0f0f0':'#c81e2a';g.fillRect(fx+2,fy-TS,18,10);g.fillStyle='#2a4ac8';g.fillRect(fx+2,fy-TS+10,18,6)}}
+{const dr=drawRoom;drawRoom=function(r,rnd){if(r.hall7){hallFloor7(r,r.hall7);return}dr(r,rnd)}}
+// президент не уходит с 4 этажа (иначе преследует по лестницам и оказывается ниже)
+{const u4=upV4;upV4=function(dt){u4(dt);if(!GOVM||NET.role==='guest'||!GOV.pres||GOV.pres.dead||!GOV.dais)return;const p=GOV.pres;if(govFl7(p.x,p.y)!==GOV.fl[3].id){p.x=GOV.dais.x;p.y=GOV.dais.y;p.path=null}}}
 // ================= ВВОД =================
 const K={};let MX=innerWidth*DK/2,MY=innerHeight*DK/2,MD=false;
 addEventListener('keydown',e=>{
