@@ -4473,18 +4473,20 @@ const FASTD7=new Map();
  G=document.createElement('canvas');g=G.getContext('2d');FC=null;OVL=null;return ll(i)}}
 // ================= V62: ВЕРСИЯ ИГРЫ В КООПЕ =================
 // Номер версии (поднимать с каждым выпуском). Разные версии у хоста и гостя — рассинхрон, поэтому громко предупреждаем обоих.
-const GAMEV=62;
+const GAMEV=63;
 function verWarn7(v,guest){const d=document.createElement('div'),o=v?'v'+v:TR('старая версия','an old version');
  d.style.cssText='position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:60;max-width:90vw;font:bold 15px "Courier New",monospace;padding:10px 16px;background:#5a0814;color:#fff;border:2px solid #ff2a4a;text-align:center';
  d.textContent=(guest?TR('У ХОСТА ','HOST HAS '):TR('У ГОСТЯ ','A GUEST HAS '))+o+TR(', У ТЕБЯ v',', YOU HAVE v')+GAMEV+TR(' — ВЕРСИИ РАЗНЫЕ, ОБНОВИТЕСЬ ДО ОДНОЙ',' — VERSIONS DIFFER, UPDATE TO THE SAME ONE');
  document.body.appendChild(d);setTimeout(()=>d.remove(),12000)}
 // ================= V61: ОБНОВЛЕНИЕ В EXE =================
-// Только в exe (оболочка даёт window.kg): в главном меню кнопка сверяет версию с GitHub и ставит новую версию игры.
-if(window.kg){const bt=document.createElement('button');let info=null;
+// Только в exe и apk (оболочка даёт kg): в главном меню кнопка сверяет версию с GitHub и ставит новую версию игры.
+// в apk игра в кадре оболочки — kg у родителя (в браузере родитель чужой, доступ к нему бросает ошибку)
+let KG7=window.kg;try{if(!KG7&&parent!==window)KG7=parent.kg}catch(e){}
+if(KG7){const bt=document.createElement('button');let info=null;
  bt.style.cssText='position:fixed;right:16px;bottom:16px;z-index:50;display:none;font:bold 14px "Courier New",monospace;padding:8px 14px;background:#1a0a14;color:#ffe03c;border:2px solid #ff2a8a;cursor:pointer';document.body.appendChild(bt);
  const label=()=>{bt.disabled=!(info.remote>info.local);bt.textContent=info.err?TR('НЕТ СВЯЗИ С СЕРВЕРОМ ОБНОВЛЕНИЙ','UPDATE SERVER UNREACHABLE'):bt.disabled?TR('ВЕРСИЯ v','VERSION v')+info.local+TR(' — ПОСЛЕДНЯЯ',' — LATEST'):TR('ОБНОВИТЬ: v','UPDATE: v')+info.local+' → v'+info.remote};
- kg.check().then(r=>{info=r;label()},()=>{info={local:0,remote:0,err:1};label()});
- bt.onclick=()=>{bt.disabled=true;bt.textContent=TR('ЗАГРУЗКА…','DOWNLOADING…');kg.update().catch(e=>{bt.disabled=false;bt.textContent=TR('ОШИБКА: ','ERROR: ')+String(e.message).replace(/^.*Error: /,'')})};
+ KG7.check().then(r=>{info=r;label()},()=>{info={local:0,remote:0,err:1};label()});
+ bt.onclick=()=>{bt.disabled=true;bt.textContent=TR('ЗАГРУЗКА…','DOWNLOADING…');KG7.update().catch(e=>{bt.disabled=false;bt.textContent=TR('ОШИБКА: ','ERROR: ')+String(e.message).replace(/^.*Error: /,'')})};
  setInterval(()=>{bt.style.display=info&&state==='menu'?'block':'none'},300)}
 // ================= ВВОД =================
 const K={};let MX=innerWidth*DK/2,MY=innerHeight*DK/2,MD=false;

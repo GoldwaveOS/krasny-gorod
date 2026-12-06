@@ -41,7 +41,8 @@ jobs:
           test -n "$SIGN" || { echo "нет секрета ANDROID_SIGNING"; exit 1; }
           export KS_PASS="${SIGN%%:*}" KS_B64="${SIGN#*:}"
           cd mobile && npm ci
-          mkdir -p www && cp ../krasny-gorod.html www/index.html
+          # оболочка с кнопкой обновления + встроенная версия игры
+          mkdir -p www && cp ../krasny-gorod.html www/game.html && sed "s/__V__/$V/" shell.html > www/index.html
           npx cap add android
           # игра горизонтальная; номер версии apk = номер версии игры (иначе apk не встанет поверх старого)
           sed -i '0,/<activity/s/<activity/<activity android:screenOrientation="sensorLandscape"/' android/app/src/main/AndroidManifest.xml
