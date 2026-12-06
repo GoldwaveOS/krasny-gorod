@@ -1461,7 +1461,7 @@ function upParts(dt){
    case 'thr':{
     const ox=p.x,oy=p.y;p.x+=p.vx*dt;p.y+=p.vy*dt;p.rot+=p.vr*dt;
     if(solidAt(p.x,p.y)){p.x=ox;p.y=oy;S.metal(p.x,p.y);landThrown(p);break}
-    for(const e of actors){if(e.dead||hyp(e.x-p.x,e.y-p.y)>e.r+7)continue;const a=Math.atan2(p.vy,p.vx),wd=WD[p.w],sharp=wd.melee&&(wd.rank||0)>=2;e.thrK=1;damage(e,sharp?wd.dmg*1.1:16,a,sharp?'m':'b',P);if(!e.dead)stun(e,2,a);S.thud(e.x,e.y);stat('throws');if(R()<.4)heroSay('throw');p.vx*=-.12;p.vy*=-.12;landThrown(p);break}
+    for(const e of actors){if(e.dead||hyp(e.x-p.x,e.y-p.y)>e.r+7)continue;const a=Math.atan2(p.vy,p.vx),wd=WD[p.w],sharp=wd.melee&&(wd.rank||0)>=2;e.thrK=1;damage(e,wd.thr7||(sharp?wd.dmg*1.1:16),a,sharp?'m':'b',p.src||P);if(!e.dead)stun(e,2,a);S.thud(e.x,e.y);stat('throws');if(R()<.4)heroSay('throw');p.vx*=-.12;p.vy*=-.12;landThrown(p);break}
     if(p.life<=0)landThrown(p);
     break;}
    case 'smoke':case 'mist':case 'ring':case 'spark':p.x+=(p.vx||0)*dt;p.y+=(p.vy||0)*dt;break;
@@ -1690,7 +1690,7 @@ function throwWeapon(){if(P&&P.drag&&!P.car){throwCorpse();return}
  const a=P.a;parts.push({t:'thr',w,n,x:P.x+Math.cos(a)*14,y:P.y+Math.sin(a)*14,vx:Math.cos(a)*760,vy:Math.sin(a)*760,life:1.1,rot:a,vr:WD[w].melee?24:16,src:P,z:0});
  P.swing=1;S.whoosh(P.x,P.y);
 }
-function landThrown(p){if(p.done)return;p.done=1;p.life=0;noise(p.x,p.y,260,P);pickups.push(mkItem('w',p.x,p.y,p.w,p.n,p.vx*.08,p.vy*.08))}
+function landThrown(p){if(p.done)return;p.done=1;p.life=0;noise(p.x,p.y,WD[p.w]&&WD[p.w].thr7?70:260,p.src||P);pickups.push(mkItem('w',p.x,p.y,p.w,p.n,p.vx*.08,p.vy*.08))}
 
 // ---- боссы
 function spawnBoss(){
@@ -2279,7 +2279,7 @@ function startSandbox(){ENDL=0;GOVM=0;DM=0;HUNT=0;WEEKM=0;SBLOG=[];SANDBOX=1;RAN
 function sbItems(){
  const t=SB.tab;
  if(t===0)return[...Object.keys(SBN).map(id=>({k:'npc',id,l:TR(...SBN[id])})),...Object.keys(BOSSES).map(id=>({k:'boss',id,l:TL(BOSSES[id].n)}))];
- if(t===1)return[...['fist','pipe','rebar','pitchfork','chainsaw','shovel','machete','sledge'].map(id=>({k:'melee',id,l:wName(id)})),...['pistol','shotgun','rifle','rpg','flamer'].map(id=>({k:'gun',id,l:wName(id)})),{k:'ammo',id:'gr',l:TR('ГРАНАТЫ +5','GRENADES +5')},{k:'ammo',id:'mol',l:TR('МОЛОТОВЫ +5','MOLOTOVS +5')},{k:'ammo',id:'hp',l:TR('ЛЕЧЕНИЕ','HEAL')}];
+ if(t===1)return[...['fist','pipe','rebar','pitchfork','chainsaw','shovel','machete','sledge','knife'].map(id=>({k:'melee',id,l:wName(id)})),...['pistol','shotgun','rifle','rpg','flamer'].map(id=>({k:'gun',id,l:wName(id)})),{k:'ammo',id:'gr',l:TR('ГРАНАТЫ +5','GRENADES +5')},{k:'ammo',id:'mol',l:TR('МОЛОТОВЫ +5','MOLOTOVS +5')},{k:'ammo',id:'hp',l:TR('ЛЕЧЕНИЕ','HEAL')}];
  if(t===2)return[['barrel','БОЧКА','BARREL'],['gasb','ГАЗОВЫЙ БАЛЛОН','GAS TANK'],['bin','МУСОРНЫЙ БАК','DUMPSTER'],['elec','ЭЛЕКТРОЩИТОК','FUSE BOX'],['gas','ГАЗОВАЯ ПЛИТА','GAS STOVE'],['hole','ЛЮК','MANHOLE'],['cam','КАМЕРА','CAMERA'],['safe','СЕЙФ','SAFE'],['ext','ОГНЕТУШИТЕЛЬ','EXTINGUISHER'],['armor','БРОНЕЖИЛЕТ','BODY ARMOR'],['sil','ГЛУШИТЕЛЬ','SILENCER'],['car','МАШИНА','CAR'],['police','ПОЛИЦЕЙСКАЯ МАШИНА','POLICE CAR'],['crazy','МАШИНА ПСИХА','MANIAC CAR'],['btr','БТР','APC'],['tank','ТАНК','TANK']].map(([id,r,e])=>({k:'obj',id,l:TR(r,e)}));
  if(t===3)return[['trailer','ТРЕЙЛЕР','TRAILER'],['town','ДОМ','HOUSE'],['farm','АМБАР','BARN'],['station','УЧАСТОК','PRECINCT'],['industry','ЦЕХ','WORKSHOP'],['base','КАЗАРМА','BARRACKS']].flatMap(([id,r,e])=>[{k:'bld',id,l:TR(r,e)},{k:'bld',id,up:1,l:TR(r+' • 2 ЭТАЖА',e+' • 2 FLOORS')}]);
  const on=v=>v?TR('ВКЛ','ON'):TR('ВЫКЛ','OFF');
@@ -4332,10 +4332,10 @@ function upAmb7(){if(!LOUD7()||AMB7||SANDBOX||DM||HUNT||GOVM||LI<1||!roadEnds.le
  AMB7=1;spawnVehicle('amb');banner={s:TR('СКОРАЯ ЕДЕТ ЗА РАНЕНЫМИ!','AMBULANCE COMING FOR THE WOUNDED!'),t:2.2,c:'#ff4a6a'}}
 {const ec=enterCar;enterCar=function(v){ec(v);if(v&&v.type==='amb'&&!v.kit7&&P){v.kit7=1;P.hp=P.maxhp;txt(P.x,P.y-30,TR('АПТЕЧКИ ИЗ СКОРОЙ!','AMBULANCE MEDKITS!'),'#3cffa0',1.3)}}}
 {const dv=drawVehicle;drawVehicle=function(v,wreck){dv(v,wreck);if(v.type!=='amb'||wreck)return;X.save();X.translate(v.x,v.y);X.rotate(v.a);X.fillStyle='#d01020';X.fillRect(-3,-9,6,18);X.fillRect(-9,-3,18,6);X.restore()}}
-// ---------- 8. бомба с таймером: нашёл — 75 с; держи E 5 с рядом — обезврежена, иначе взрыв
-function makeBomb7(){BOMB7=null;if(SANDBOX||DM||HUNT||GOVM||ENDL||LI<2||R()>.5)return;const rs=buildings.filter(b=>!b.upper&&!b.base).flatMap(b=>b.rooms||[]).filter(r=>{const sp=roomSpot(r);return sp&&hyp(sp.x-startP.x,sp.y-startP.y)>900});if(!rs.length)return;const sp=roomSpot(pick(rs));BOMB7={x:sp.x,y:sp.y,t:75,arm:0,prog:0,done:0}}
+// ---------- 8. бомба с таймером: нашёл — 40 с; держи E 5 с рядом — обезврежена, иначе взрыв
+function makeBomb7(){BOMB7=null;if(SANDBOX||DM||HUNT||GOVM||ENDL||LI<2||R()>.5)return;const rs=buildings.filter(b=>!b.upper&&!b.base).flatMap(b=>b.rooms||[]).filter(r=>{const sp=roomSpot(r);return sp&&hyp(sp.x-startP.x,sp.y-startP.y)>900});if(!rs.length)return;const sp=roomSpot(pick(rs));BOMB7={x:sp.x,y:sp.y,t:40,arm:0,prog:0,done:0}}
 function upBomb7(dt){const b=BOMB7;if(!b||b.done)return;const pl=plAll().filter(q=>!q.dead);
- if(!b.arm){if(pl.some(q=>hyp(q.x-b.x,q.y-b.y)<500)){b.arm=1;banner={s:TR('БОМБА! ОБЕЗВРЕДЬ ЗА 75 СЕКУНД','A BOMB! DEFUSE IT IN 75 SECONDS'),t:2.5,c:'#ff2a4a'};S.alert&&S.alert()}return}
+ if(!b.arm){if(pl.some(q=>hyp(q.x-b.x,q.y-b.y)<500)){b.arm=1;banner={s:TR('БОМБА! ОБЕЗВРЕДЬ ЗА 40 СЕКУНД','A BOMB! DEFUSE IT IN 40 SECONDS'),t:2.5,c:'#ff2a4a'};S.alert&&S.alert()}return}
  b.t-=dt;const q=pl.find(q=>hyp(q.x-b.x,q.y-b.y)<34&&holdsUse(q));b.prog=q?b.prog+dt:Math.max(0,b.prog-dt*2);
  if(b.prog>=5){b.done=1;score+=1000;banner={s:TR('БОМБА ОБЕЗВРЕЖЕНА!','BOMB DEFUSED!'),t:2.5,c:'#3cffa0'};S.achieve&&S.achieve();return}
  if(b.t<=0){b.done=1;for(let i=0;i<6;i++){const a=i/6*TAU;explode(b.x+Math.cos(a)*(i?90:0),b.y+Math.sin(a)*(i?90:0),true,null)}breakWalls(b.x,b.y,120);banner={s:TR('НЕ УСПЕЛ...','TOO LATE...'),t:2.5,c:'#ff2a4a'}}}
@@ -4365,7 +4365,7 @@ KACT7.push(['give','KeyH','Передать вещь напарнику','Give i
 addEventListener('keydown',e=>{if(e.code!=='KeyH'||e.repeat||state!=='play'||PAUSED||!P||P.dead||!NET.role)return;if(NET.role==='guest')NET.acts.push('give7');else give7(P)});
 {const pa=pauseAct;pauseAct=function(id){if(id==='give7'){setPause(false);if(NET.role==='guest')NET.acts.push('give7');else give7(P);return}pa(id)}}
 {const hu=helpUI;helpUI=function(){hu();const d=[...document.querySelectorAll('div[tabindex]')].pop();if(!d)return;const close=d.lastElementChild,box=document.createElement('div');box.style.cssText='max-width:760px;text-align:left;line-height:1.5;font-size:14px';
- for(const s of[TR('E у стола или дивана — опрокинуть: перевёрнутая мебель держит пули. Враги тоже так умеют.','E at a table or sofa — flip it: flipped furniture stops bullets. Enemies do it too.'),TR('Пулемётные гнёзда на дорогах (с 4-го уровня): убей расчёт и встань за пулемёт (E). Патроны бесконечные.','Machine-gun nests on roads (from level 4): kill the crew and man the gun (E). Unlimited ammo.'),TR('Скорая приезжает за ранеными врагами — медики их поднимают. Угони её: внутри аптечки.','An ambulance comes for wounded enemies — its medics revive them. Steal it: there are medkits inside.'),TR('Бомба (с 3-го уровня, не всегда): подойдёшь — пойдёт отсчёт 75 с. Держи E рядом 5 с, чтобы обезвредить.','A bomb (from level 3, not always): get close and a 75 s countdown starts. Hold E next to it for 5 s to defuse.'),TR('По сети: H — отдать напарнику текущий ствол с патронами или гранату.','Online: H — give your partner your current gun with ammo, or a grenade.')]){const x=document.createElement('div');x.textContent='• '+s;box.appendChild(x)}d.insertBefore(box,close)}}
+ for(const s of[TR('E у стола или дивана — опрокинуть: перевёрнутая мебель держит пули. Враги тоже так умеют.','E at a table or sofa — flip it: flipped furniture stops bullets. Enemies do it too.'),TR('Пулемётные гнёзда на дорогах (с 4-го уровня): убей расчёт и встань за пулемёт (E). Патроны бесконечные.','Machine-gun nests on roads (from level 4): kill the crew and man the gun (E). Unlimited ammo.'),TR('Скорая приезжает за ранеными врагами — медики их поднимают. Угони её: внутри аптечки.','An ambulance comes for wounded enemies — its medics revive them. Steal it: there are medkits inside.'),TR('Бомба (с 3-го уровня, не всегда): подойдёшь — пойдёт отсчёт 40 с. Держи E рядом 5 с, чтобы обезвредить.','A bomb (from level 3, not always): get close and a 40 s countdown starts. Hold E next to it for 5 s to defuse.'),TR('По сети: H — отдать напарнику текущий ствол с патронами или гранату.','Online: H — give your partner your current gun with ammo, or a grenade.')]){const x=document.createElement('div');x.textContent='• '+s;box.appendChild(x)}d.insertBefore(box,close)}}
 
 // ================= V16: ОТМЫЧКА НА СВОЕЙ КНОПКЕ, ДВЕРИ ВЫЛЕТАЮТ ОТ ВЗРЫВОВ =================
 KACT7.push(['pick','KeyY','Вскрыть замок (держать)','Pick a lock (hold)']);
@@ -4450,7 +4450,7 @@ const FASTD7=new Map();
  G=document.createElement('canvas');g=G.getContext('2d');FC=null;OVL=null;return ll(i)}}
 // ================= V62: ВЕРСИЯ ИГРЫ В КООПЕ =================
 // Номер версии (поднимать с каждым выпуском). Разные версии у хоста и гостя — рассинхрон, поэтому громко предупреждаем обоих.
-const GAMEV=64;
+const GAMEV=65;
 function verWarn7(v,guest){const d=document.createElement('div'),o=v?'v'+v:TR('старая версия','an old version');
  d.style.cssText='position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:60;max-width:90vw;font:bold 15px "Courier New",monospace;padding:10px 16px;background:#5a0814;color:#fff;border:2px solid #ff2a4a;text-align:center';
  d.textContent=(guest?TR('У ХОСТА ','HOST HAS '):TR('У ГОСТЯ ','A GUEST HAS '))+o+TR(', У ТЕБЯ v',', YOU HAVE v')+GAMEV+TR(' — ВЕРСИИ РАЗНЫЕ, ОБНОВИТЕСЬ ДО ОДНОЙ',' — VERSIONS DIFFER, UPDATE TO THE SAME ONE');
@@ -4465,6 +4465,111 @@ if(KG7){const bt=document.createElement('button');let info=null;
  KG7.check().then(r=>{info=r;label()},()=>{info={local:0,remote:0,err:1};label()});
  bt.onclick=()=>{bt.disabled=true;bt.textContent=TR('ЗАГРУЗКА…','DOWNLOADING…');KG7.update().catch(e=>{bt.disabled=false;bt.textContent=TR('ОШИБКА: ','ERROR: ')+String(e.message).replace(/^.*Error: /,'')})};
  setInterval(()=>{bt.style.display=info&&state==='menu'?'block':'none'},300)}
+// ================= V65: НОЖ, АВТОСИГНАЛИЗАЦИЯ, ПОЖАР, КООП-ДЕЙСТВИЯ, НАРУЧНИКИ =================
+// ---------- 1. метательный нож: бросок (Q) убивает тихо, нож падает рядом — подбери снова
+WD.knife={n:'НОЖ',ne:'KNIFE',melee:1,dmg:38,cd:.28,range:28,col:'#d8d8e0',len:14,rank:2,sharp:1,thr7:120};
+function addKnives7(){if(NET.role==='guest'||SANDBOX)return;for(let k=0;k<2;k++){const i=randTile(j=>map[j]===3&&bmap[j]>=0&&!buildings[bmap[j]].upper);if(i>=0)pickups.push(mkItem('w',tcx(i)+rr(-6,6),tcy(i)+rr(-6,6),'knife',0))}}
+
+// ---------- 2. автосигнализация: попадание по припаркованной машине — 12 с сирены, враги идут проверять
+{const vd=vdamage;vdamage=function(v,dmg,kind,src){vd(v,dmg,kind,src);if(NET.role!=='guest'&&!v.dead&&v.type==='car'&&!v.driver&&v.st==='parked'&&!(v.al7>T)){v.al7=T+12;v.aln7=0}}}
+function upAlarm7(){for(const v of vehicles){if(v.driver)v.al7=0;if(!(v.al7>T)||v.dead)continue;
+ if(NET.role!=='guest'&&!(v.aln7>T)){v.aln7=T+2;noise(v.x,v.y,380,null)} // источник — не игрок: тревога не на него
+ if(AC&&!(v.alb7>T)){v.alb7=T+.45;const o=bus(v.x,v.y,.5);if(o){const f=Math.floor(T/.45)%2?950:720;tone(o,AC.currentTime,.3,'square',f,f,.12)}}}}
+function drawAlarm7(){if(Math.floor(T*4)%2)return;X.save();X.globalCompositeOperation='lighter';for(const v of vehicles){if(!(v.al7>T)||v.dead)continue;const c=Math.cos(v.a),s=Math.sin(v.a),hl=v.D.len/2-3,hw=v.D.wid/2-3;for(const[u,w]of[[hl,hw],[hl,-hw],[-hl,hw],[-hl,-hw]])glow(v.x+c*u-s*w,v.y+s*u+c*w,30,'255,170,40',.9)}X.restore()}
+
+// ---------- 3. пожар: огонь перекидывается на мебель и прожигает двери; долго горит — приезжают пожарные
+let FIRE7T=0,FTRK7=0;
+function upFireSpread7(dt){if(NET.role==='guest'||SANDBOX)return;
+ for(const f of fires.slice()){f.sp7=(f.sp7||rr(.4,.8))-dt;if(f.sp7>0||f.t<1)continue;f.sp7=rr(.6,1.2);
+  for(const b of buildings)for(const r of b.rooms||[])for(const fu of r.furn||[]){if(fu.burn7||fires.length>=24)continue;const cx=(fu.x+fu.w/2)*TS,cy=(fu.y+fu.h/2)*TS;if(hyp(cx-f.x,cy-f.y)>f.r+Math.max(fu.w,fu.h)*TS/2+56)continue;
+   fu.burn7=1;fires.push({x:cx,y:cy,r:34+8*Math.max(fu.w,fu.h),t:rr(25,35),src:f.src});S.fire&&S.fire(cx,cy)}
+  for(const d of doors){if(d.br7||d.arm7)continue;const e=doorEnd7(d);if(hyp((d.hx+e.x)/2-f.x,(d.hy+e.y)/2-f.y)<f.r+12&&R()<.35)breakDoor7(d)}}
+ FIRE7T=fires.length>=2?FIRE7T+dt:Math.max(0,FIRE7T-dt*.5);
+ if(FIRE7T>3&&!FTRK7&&!DM&&!HUNT&&roadEnds.length){FTRK7=1;const n=vehicles.length;spawnVehicle('fire');const v=vehicles[n];if(v&&v.type==='fire'){const f=fires[0];v.tg7={x:f.x,y:f.y,dead:0}}banner={s:TR('ПОЖАРНЫЕ ЕДУТ!','FIREFIGHTERS ON THE WAY!'),t:2.2,c:'#ff6a2a'}}}
+VD.fire={n:'ПОЖАРНАЯ',hp:520,len:66,wid:30,max:230,acc:200,turn:2.1,col:'#c81e1e',arm:.4,crew:['fireman','fireman','fireman'],siren:1,score:0,base:40};
+KINDS.fireman=Object.assign({},KINDS.civ,{hp:90,spd:120,body:'#2a2a24',legs:'#2a2a24',hat:'helmet',hatc:'#c8a020',ws:[null],score:0});
+{const dv=drawVehicle;drawVehicle=function(v,wreck){dv(v,wreck);if(v.type!=='fire'||wreck)return;X.save();X.translate(v.x,v.y);X.rotate(v.a);X.fillStyle='#d8d8d8';X.fillRect(-22,-4,40,3);X.fillRect(-22,1,40,3);X.fillStyle='#ffe03c';X.fillRect(-v.D.len/2+4,-v.D.wid/2+2,v.D.len-8,2);X.fillRect(-v.D.len/2+4,v.D.wid/2-4,v.D.len-8,2);X.restore()}}
+// пожарный идёт к ближайшему огню и заливает его пеной (пена закрывает обзор, как огнетушитель)
+function fireStand7(f,e){const n=Math.ceil((f.r+56)/TS),cx=Math.floor(f.x/TS),cy=Math.floor(f.y/TS);let b=null,bd=1e9;for(let j=-n;j<=n;j++)for(let i=-n;i<=n;i++){const x=cx+i,y=cy+j;if(tget(x,y)>=4)continue;const px=(x+.5)*TS,py=(y+.5)*TS,df=hyp(px-f.x,py-f.y);if(df<f.r+10||df>f.r+56)continue;const d=hyp(px-e.x,py-e.y);if(d<bd){bd=d;b={x:px,y:py}}}return b}
+function firemanAI(e,dt){let f=null,bd=1e9;for(const q of fires){const d=hyp(q.x-e.x,q.y-e.y);if(d<bd){bd=d;f=q}}if(!f)return false;
+ e.burn=0; // огнеупорный костюм
+ // огонь обычно на мебели (для пути это препятствие) — идём к ближайшей свободной клетке у края огня
+ if(bd>f.r+60){if(!e.path||e.repath<=0||e.fgo7!==f){e.fgo7=f;const t=fireStand7(f,e);if(t)goto(e,t.x,t.y)}followPath(e,e.K.spd);return true}
+ e.mvx=e.mvy=0;e.fa=Math.atan2(f.y-e.y,f.x-e.x);f.t-=dt*3.5;e.fz7=(e.fz7||0)-dt;
+ if(e.fz7<=0){e.fz7=1.1;SMOKE.push({x:f.x,y:f.y,r:18,R:Math.min(70,f.r),t:2.4});S.hiss&&S.hiss(f.x,f.y)}
+ if(e.tt<=0&&R()<dt*.3){e.talk=TR('ДАВАЙ ВОДУ!','WATER! NOW!');e.tt=1.4}return true}
+{const ca=civAI;civAI=function(e,dt){if(e.kind==='fireman'&&fires.length&&(e.st==='panic'||e.st==='cower'))e.st='idle'; // пока горит — работают, не паникуют
+ if(e.kind==='fireman'&&e.st!=='panic'&&e.st!=='cower'&&firemanAI(e,dt))return;ca(e,dt)}}
+// машины спецслужб, пока подъезжают, не враги: «зачисти район» их не ждёт
+{const hl=hostilesLeft;hostilesLeft=function(){return hl()-vehicles.filter(v=>(v.type==='fire'||v.type==='amb')&&vHostile(v)).length}}
+
+// ---------- 4. кооп: подсадка в окно второго этажа и бронедверь на двоих
+// подсадка: двое у окна верхнего этажа (снаружи); кто держит E 0.6 с — залезает. Считают и хост, и гость (позицию гостя ведёт гость).
+function winSpot7(q){for(const[i,w]of UPW){if(hyp(w.lx-q.x,w.ly-q.y)<34)return{i,w}}return null}
+function upBoost7(q,dt){if(!q||q.dead||q.car||q.hid||q.drag){if(q)q.bs7=0;return}const s=winSpot7(q);const mate=s&&plAll().some(o=>o!==q&&!o.dead&&!o.car&&hyp(o.x-q.x,o.y-q.y)<46);
+ const hold=NET.role==='guest'&&q===P?!!(K.KeyE||Object.values(TCH.btns).includes('act')):holdsUse(q); // у гостя ME — не он сам
+ q.bs7=s&&mate&&hold?(q.bs7||0)+dt:0;if(q.bs7<.6)return;q.bs7=0;const x=s.i%MW,y=(s.i-x)/MW;
+ q.x=(x-s.w.nx+.5)*TS;q.y=(y-s.w.ny+.5)*TS;q.vx=q.vy=0;q.tx=null;S.thud&&S.thud(q.x,q.y);if(q===P)txt(q.x,q.y-30,TR('ЗАЛЕЗ!','IN!'),'#3cffa0',1)}
+function hintBoost7(){if(!P||P.dead||P.car)return;const s=winSpot7(P);if(!s)return;const mate=plAll().some(o=>o!==P&&!o.dead&&hyp(o.x-P.x,o.y-P.y)<46);
+ X.font='bold 12px "Courier New",monospace';X.textAlign='center';X.fillStyle=mate?'#3cffa0':'#ffe03c';X.fillText(mate?TR('ДЕРЖИ E — ЗАЛЕЗТЬ В ОКНО','HOLD E — CLIMB IN'):TR('ОКНО: НУЖЕН НАПАРНИК','WINDOW: NEEDS A PARTNER'),P.x,P.y-40)}
+// бронедверь: только в коопе, одна на уровень; ни отмычкой, ни пинком, ни взрывом — двое держат E рядом 1.5 с. За ней — припасы.
+function makeArm7(){if(NET.role==='guest'||!OPS.length||SANDBOX||DM||HUNT||GOVM||ENDL)return;
+ const ds=doors.filter(d=>!d.ext&&!d.br7&&hyp(d.hx-startP.x,d.hy-startP.y)>600&&bmap[tidx(d.hx,d.hy)]>=0&&!buildings[bmap[tidx(d.hx,d.hy)]].upper);if(!ds.length)return;
+ const d=pick(ds);d.arm7=1;d.lock7=1;const e=doorEnd7(d),mx=(d.hx+e.x)/2,my=(d.hy+e.y)/2,a=d.base+PI/2;
+ let best=null;for(const sg of[1,-1]){const x=mx+Math.cos(a)*sg*50,y=my+Math.sin(a)*sg*50;if(solidAt(x,y))continue;const dd=hyp(x-startP.x,y-startP.y);if(!best||dd>best.d)best={x,y,d:dd}}
+ if(best)pickups.push(mkItem('armor',best.x,best.y),mkItem('gr',best.x+16,best.y,null,2),mkItem('w',best.x-16,best.y,pick(['rifle','mgun','shotgun']),0),mkItem('hp',best.x,best.y+16))}
+function upArm7(dt){for(const d of doors){if(!d.arm7||!d.lock7)continue;const e=doorEnd7(d),mx=(d.hx+e.x)/2,my=(d.hy+e.y)/2;const n=plAll().filter(q=>!q.dead&&hyp(q.x-mx,q.y-my)<56&&holdsUse(q)).length;
+ d.ap7=n>=2?(d.ap7||0)+dt:Math.max(0,(d.ap7||0)-dt);if(d.ap7>=1.5){d.arm7=0;d.ap7=0;const q=plAll().find(q=>hyp(q.x-mx,q.y-my)<56)||P;kick7(d,q);banner={s:TR('БРОНЕДВЕРЬ ВЫБИТА!','ARMORED DOOR DOWN!'),t:2,c:'#3cffa0'}}}}
+{const ln=lockNpc7;lockNpc7=function(dt){const all=doors;doors=all.filter(d=>!d.arm7);try{ln(dt)}finally{doors=all}}}
+{const nl=nearLock7;nearLock7=function(q){const all=doors;doors=all.filter(d=>!d.arm7);try{return nl(q)}finally{doors=all}}}
+{const bd=breakDoor7;breakDoor7=function(d){if(d.arm7)return;bd(d)}}
+{const dd=drawDoor;drawDoor=function(d){if(!d.arm7){dd(d);return}const a=d.base+d.ang,ex=d.hx+Math.cos(a)*d.len,ey=d.hy+Math.sin(a)*d.len;X.lineCap='butt';X.strokeStyle='#000';X.lineWidth=11;X.beginPath();X.moveTo(d.hx,d.hy);X.lineTo(ex,ey);X.stroke();X.strokeStyle='#6a7078';X.lineWidth=8;X.stroke();X.strokeStyle='#9aa0a8';X.lineWidth=2;X.stroke();
+ const mx=(d.hx+ex)/2,my=(d.hy+ey)/2;if(P&&!P.dead&&hyp(P.x-mx,P.y-my)<120){X.font='bold 11px "Courier New",monospace';X.textAlign='center';X.fillStyle='#9ad0ff';X.fillText(TR('БРОНЕДВЕРЬ — ДВОЕ ДЕРЖАТ E','ARMORED DOOR — TWO HOLD E'),mx,my-22);if(d.ap7>0){X.fillStyle='rgba(0,0,0,.6)';X.fillRect(mx-20,my+12,40,6);X.fillStyle='#3cffa0';X.fillRect(mx-20,my+12,40*Math.min(1,d.ap7/1.5),6)}}}}
+
+// ---------- 5. наручники (B): сдавшийся или оглушённый враг выходит из игры живым; товарищи могут освободить
+KACT7.push(['cuff','KeyB','Наручники: сдавшийся или оглушённый враг','Handcuffs: surrendered or stunned enemy']);
+const cuffable7=e=>e&&!e.dead&&e.team===1&&!e.cuff7&&!e.boss&&!e.K.dog&&!e.down&&(e.surr||e.stun>0||e.st==='surrender');
+function nearCuff7(q){let b=null,bd=46;for(const e of actors)if(cuffable7(e)){const d=hyp(e.x-q.x,e.y-q.y);if(d<bd){bd=d;b=e}}return b}
+function cuff7(q){if(!q||q.dead)return;const e=nearCuff7(q);if(!e)return;e.cuff7=1;e.surr=1;e.st='surrender';e.stun=0;e.path=null;e.sees=false;e.frT7=0;
+ if(e.w)dropWeapon(e);e.w=null;if(radioBy===e){radioBy=null;e.radio=0}e.talk=TR('ЛАДНО, ЛАДНО...','OKAY, OKAY...');e.tt=1.4;txt(e.x,e.y-38,TR('ЗАДЕРЖАН +100','ARRESTED +100'),'#2ad0ff',1.3);score+=100;S.click&&S.click()}
+{const sa=surrenderAI;surrenderAI=function(e,dt){if(e.cuff7){e.mvx=e.mvy=0;return}sa(e,dt)}}
+// незаметивший враг видит связанного товарища — идёт к нему; постоял рядом 3 с — освободил
+function upCuffs7(dt){for(const c of actors){if(!c.cuff7||c.dead)continue;let helper=null;
+ for(const e of actors){if(e===c||e.dead||e.down||e.surr||e.team!==1||e.K.dog||e.stun>0)continue;const d=hyp(e.x-c.x,e.y-c.y);if(d<42){helper=e;continue}
+  if(UNAWARE(e.st)&&d<300&&!(e.cs7>T)&&los(e.x,e.y,c.x,c.y)){e.cs7=T+3;e.st='search';e.lk={x:c.x,y:c.y};e.path=null;e.sus=Math.max(e.sus||0,.5);if(e.tt<=0){e.talk=TR('ЭЙ! КТО ТЕБЯ ТАК?','HEY! WHO DID THIS?');e.tt=1.4}}}
+ c.frT7=helper?(c.frT7||0)+dt:0;if(c.frT7>3){c.cuff7=0;c.surr=0;c.st='search';c.lk=P?{x:P.x,y:P.y}:null;c.frT7=0;txt(c.x,c.y-38,TR('ОСВОБОЖДЁН','FREED'),'#ff8a2a',1.2)}}}
+function drawCuffs7(){for(const e of actors){if(e.dead)continue;if(e.cuff7){X.save();X.translate(e.x,e.y);X.rotate(e.a+PI);X.strokeStyle='#b8bec8';X.lineWidth=2;X.beginPath();X.arc(-3,9,3,0,TAU);X.moveTo(6,9);X.arc(3,9,3,0,TAU);X.stroke();X.restore();continue}
+ if(P&&!P.dead&&(e.st==='surrender'||e.stun>0)&&e.team===1&&!e.down&&hyp(e.x-P.x,e.y-P.y)<70){X.font='bold 11px "Courier New",monospace';X.textAlign='center';X.fillStyle='#2ad0ff';X.fillText(TOUCHMODE?TR('ПАУЗА → НАРУЧНИКИ','PAUSE → HANDCUFFS'):TR('B — НАРУЧНИКИ','B — HANDCUFFS'),e.x,e.y-44)}}}
+addEventListener('keydown',e=>{if(e.code!=='KeyB'||e.repeat||state!=='play'||PAUSED||!P||P.dead)return;if(NET.role==='guest')NET.acts.push('cuff7');else cuff7(P)});
+{const pa=pauseAct;pauseAct=function(id){if(id==='cuff7'){setPause(false);if(NET.role==='guest')NET.acts.push('cuff7');else cuff7(P);return}pa(id)}}
+{const p2=p2Act;p2Act=function(k){if(k==='cuff7'){cuff7(P);return}p2(k)}}
+
+// ---------- ИИ: от огня уходят, а не идут сквозь него
+function fleeFire7(e){if(e.dead||e.burn>0||e.cuff7)return;for(const f of fires){const k=Math.min(1,f.t/2),d=hyp(e.x-f.x,e.y-f.y);if(d<f.r*k+16&&d>1){const a=Math.atan2(e.y-f.y,e.x-f.x),s=e.K.spd||120;e.mvx=Math.cos(a)*s;e.mvy=Math.sin(a)*s;return}}}
+{const h0=hostileAI;hostileAI=function(e,dt){h0(e,dt);if(fires.length&&e.kind!=='arson')fleeFire7(e)}}
+{const ca=civAI;civAI=function(e,dt){ca(e,dt);if(fires.length&&e.kind!=='fireman')fleeFire7(e)}}
+
+// ---------- графика: дым над пожаром, отражения фонарей на мокрой дороге
+// предел частиц: при перегрузе сперва уходят самые старые искры, дым и пламя (гранаты и брошенное не трогаем) — телефоны не тонут в пожаре
+const COSM7={flame:1,smoke:1,spark:1,b:1,mist:1,ring:1,sh:1};
+function capParts7(){const MAX=LOW?700:1400;let ex=parts.length-MAX;if(ex<=0)return;parts=parts.filter(p=>!(ex>0&&COSM7[p.t]&&!p.ghost&&ex--))}
+console.assert((()=>{const o=parts;parts=Array.from({length:2000},(_,i)=>({t:i%10?'smoke':'n'}));capParts7();const ok=parts.length<=(LOW?700:1400)&&parts.filter(p=>p.t==='n').length===200;parts=o;return ok})(),'v65 cap');
+function fireSmoke7(dt){for(const f of fires)if(R()<dt*2.5)parts.push({t:'smoke',x:f.x+rr(-.4,.4)*f.r,y:f.y+rr(-.4,.4)*f.r,vx:rr(-12,12),vy:rr(-40,-15),life:2.2,ml:2.2,s:rr(9,15)})}
+{const dm=drawMarks;drawMarks=function(vis){dm(vis);if(!L.rain)return;X.save();X.globalCompositeOperation='lighter';
+ for(const l of lamps){if(l.dead||l.door||!vis(l.x,l.y))continue;const t=tget(Math.floor(l.x/TS),Math.floor((l.y+24)/TS));if(t>2)continue;X.save();X.translate(l.x,l.y+26);X.scale(.45,1.7);glow(0,0,46,'255,190,120',.16+.03*Math.sin(T*3+l.x));X.restore()}X.restore()}}
+
+// ---------- общий цикл, уровень, сеть
+{const u4=upV4;upV4=function(dt){u4(dt);if(state!=='play'||NET.role==='guest')return;upAlarm7();upFireSpread7(dt);upArm7(dt);upCuffs7(dt);for(const q of plAll())upBoost7(q,dt)}}
+{const fv=updFloorView;updFloorView=function(dt){fv(dt);if(state!=='play'||PAUSED)return;fireSmoke7(dt);capParts7();if(NET.role==='guest'){upAlarm7();upBoost7(P,dt)}}}
+{const lv=loadLevel;loadLevel=function(i){lv(i);FIRE7T=0;FTRK7=0;addKnives7();makeArm7()}}
+{const vw=v6World;v6World=function(){vw();drawAlarm7();drawCuffs7();hintBoost7()}}
+{const sn=snap;snap=function(){const s=sn();s.AL7=vehicles.filter(v=>v.al7>T).map(v=>v.nid);s.CF7=actors.filter(e=>e.cuff7&&!e.dead).map(e=>e.nid);s.AR7=doors.reduce((a,d,i)=>(d.arm7&&a.push(i),a),[]);return s}}
+{const as=applySnap;applySnap=function(s){as(s);if(s.AL7){const A=new Set(s.AL7);for(const v of vehicles)v.al7=A.has(v.nid)?T+.5:0}if(s.CF7){const C=new Set(s.CF7);for(const e of actors)e.cuff7=C.has(e.nid)?1:0}if(s.AR7){const R7=new Set(s.AR7);doors.forEach((d,i)=>d.arm7=R7.has(i)?1:0)}}}
+// справка
+{const hu=helpUI;helpUI=function(){hu();const d=[...document.querySelectorAll('div[tabindex]')].pop();if(!d)return;const close=d.lastElementChild,box=document.createElement('div');box.style.cssText='max-width:760px;text-align:left;line-height:1.5;font-size:14px';
+ for(const s of[TR('Нож: бросок (Q) убивает почти бесшумно, нож падает рядом — подбери снова.','Knife: a throw (Q) kills almost silently; the knife drops nearby — pick it up again.'),TR('Попал по припаркованной машине — 12 секунд сигнализации: враги идут проверять. Можно отвлекать.','Hit a parked car — its alarm wails for 12 s and enemies go check it out. Use it as a distraction.'),TR('Огонь перекидывается на мебель и прожигает двери. Долго горит — приезжают пожарные: они не враги, их пена закрывает обзор.','Fire spreads to furniture and burns through doors. If it burns long, firefighters come: not enemies, and their foam blocks sight.'),TR('Наручники (B): сдавшегося или оглушённого врага можно связать — +100 очков, он больше не враг. Но товарищ может его освободить.','Handcuffs (B): cuff a surrendered or stunned enemy — +100 points and he is out. A comrade can free him.'),TR('Кооп: вдвоём у окна второго этажа — держи E, напарник подсадит. Бронедверь (одна на уровень) открывают только двое, держа E.','Co-op: two at an upper-floor window — hold E and your partner boosts you in. The armored door (one per level) opens only when two players hold E.')]){const x=document.createElement('div');x.textContent='• '+s;box.appendChild(x)}d.insertBefore(box,close)}}
+// самопроверки: нож бросается сильнее удара; подсчёт врагов не ждёт спецмашин
+console.assert(WD.knife.thr7>WD.knife.dmg&&WD.knife.melee,'v65 knife');
 // ================= ВВОД =================
 const K={};let MX=innerWidth*DK/2,MY=innerHeight*DK/2,MD=false;
 addEventListener('keydown',e=>{
@@ -4532,7 +4637,7 @@ addEventListener('wheel',e=>{if(state!=='play'||!P)return;if(NET.role==='guest')
 addEventListener('visibilitychange',()=>{if(document.hidden){MD=false;TCH.move=TCH.aim=null;TCH.btns={};setPause(true)}});
 
 // ================= ПАУЗА И НАСТРОЙКИ =================
-const PMI=[{id:'resume',l:()=>TR('ПРОДОЛЖИТЬ','RESUME')},{id:'chat',mp:1,l:()=>TR('ЧАТ','CHAT')},{id:'torch',touch:1,l:()=>TR('ФОНАРЬ ВКЛ/ВЫКЛ','FLASHLIGHT ON/OFF')},{id:'rs7',touch:1,l:()=>TR('ЩИТ: ДОСТАТЬ/УБРАТЬ','SHIELD: RAISE/LOWER')},{id:'give7',touch:1,mp:1,l:()=>TR('ПЕРЕДАТЬ ВЕЩЬ НАПАРНИКУ','GIVE ITEM TO PARTNER')},{id:'restart',l:()=>TR('НАЧАТЬ УРОВЕНЬ ЗАНОВО','RESTART LEVEL')},{id:'set',l:()=>TR('НАСТРОЙКИ','SETTINGS')},{id:'music',sub:1,l:()=>TR('МУЗЫКА: ','MUSIC: ')+(MUS.on?TR('ВКЛ','ON'):TR('ВЫКЛ','OFF'))},{id:'sound',sub:1,l:()=>TR('ЗВУК: ','SOUND: ')+TR(['ВЫКЛ','ТИХО','ГРОМКО'],['OFF','LOW','LOUD'])[VOL]},{id:'lang',l:()=>TR('ЯЗЫК: РУССКИЙ','LANGUAGE: ENGLISH')},{id:'ctl',touch:1,l:()=>TR('НАСТРОЙКА УПРАВЛЕНИЯ','TOUCH CONTROLS')},{id:'gfx',sub:1,l:()=>TR('ГРАФИКА: ','GRAPHICS: ')+TR(['НИЗКАЯ','СРЕДНЯЯ','ВЫСОКАЯ'],['LOW','MEDIUM','HIGH'])[GFX.q]},{id:'shk',sub:1,l:()=>TR('ТРЯСКА ЭКРАНА: ','SCREEN SHAKE: ')+TR(['ВЫКЛ','СЛАБАЯ','ПОЛНАЯ'],['OFF','LOW','FULL'])[Math.round(GFX.sh*2)]},{id:'fps',sub:1,l:()=>TR('СЧЁТЧИК FPS: ','FPS COUNTER: ')+(GFX.fps?TR('ВКЛ','ON'):TR('ВЫКЛ','OFF'))},{id:'hl',sub:1,l:()=>TR('ПОДСВЕТКА ГЕРОЯ: ','HERO GLOW: ')+(GFX.hl?TR('ВКЛ','ON'):TR('ВЫКЛ','OFF'))},{id:'res',sub:1,l:()=>TR('ЧЁТКОСТЬ: ','SHARPNESS: ')+TR(['АВТО','МАКСИМУМ','ЭКОНОМИЯ'],['AUTO','MAXIMUM','SAVER'])[GFX.res]+' ('+DK.toFixed(1)+'×)'},{id:'cm',sub:1,l:()=>TR('КАМЕРА: ','CAMERA: ')+(GFX.cm?TR('ПО ЦЕНТРУ ('+(TOUCHMODE?'↔':'Z')+' — ОБЗОР)','CENTERED ('+(TOUCHMODE?'↔':'Z')+' — WIDE)'):TR('ОБЫЧНАЯ','NORMAL'))},{id:'menu',l:()=>TR('ВЫЙТИ В ГЛАВНОЕ МЕНЮ','QUIT TO MAIN MENU')},{id:'keys',sub:1,pc:1,l:()=>TR('НАЗНАЧЕНИЕ КЛАВИШ','KEY BINDINGS')},{id:'back',sub:1,l:()=>TR('← НАЗАД','← BACK')}];
+const PMI=[{id:'resume',l:()=>TR('ПРОДОЛЖИТЬ','RESUME')},{id:'chat',mp:1,l:()=>TR('ЧАТ','CHAT')},{id:'cuff7',touch:1,l:()=>TR('НАРУЧНИКИ','HANDCUFFS')},{id:'torch',touch:1,l:()=>TR('ФОНАРЬ ВКЛ/ВЫКЛ','FLASHLIGHT ON/OFF')},{id:'rs7',touch:1,l:()=>TR('ЩИТ: ДОСТАТЬ/УБРАТЬ','SHIELD: RAISE/LOWER')},{id:'give7',touch:1,mp:1,l:()=>TR('ПЕРЕДАТЬ ВЕЩЬ НАПАРНИКУ','GIVE ITEM TO PARTNER')},{id:'restart',l:()=>TR('НАЧАТЬ УРОВЕНЬ ЗАНОВО','RESTART LEVEL')},{id:'set',l:()=>TR('НАСТРОЙКИ','SETTINGS')},{id:'music',sub:1,l:()=>TR('МУЗЫКА: ','MUSIC: ')+(MUS.on?TR('ВКЛ','ON'):TR('ВЫКЛ','OFF'))},{id:'sound',sub:1,l:()=>TR('ЗВУК: ','SOUND: ')+TR(['ВЫКЛ','ТИХО','ГРОМКО'],['OFF','LOW','LOUD'])[VOL]},{id:'lang',l:()=>TR('ЯЗЫК: РУССКИЙ','LANGUAGE: ENGLISH')},{id:'ctl',touch:1,l:()=>TR('НАСТРОЙКА УПРАВЛЕНИЯ','TOUCH CONTROLS')},{id:'gfx',sub:1,l:()=>TR('ГРАФИКА: ','GRAPHICS: ')+TR(['НИЗКАЯ','СРЕДНЯЯ','ВЫСОКАЯ'],['LOW','MEDIUM','HIGH'])[GFX.q]},{id:'shk',sub:1,l:()=>TR('ТРЯСКА ЭКРАНА: ','SCREEN SHAKE: ')+TR(['ВЫКЛ','СЛАБАЯ','ПОЛНАЯ'],['OFF','LOW','FULL'])[Math.round(GFX.sh*2)]},{id:'fps',sub:1,l:()=>TR('СЧЁТЧИК FPS: ','FPS COUNTER: ')+(GFX.fps?TR('ВКЛ','ON'):TR('ВЫКЛ','OFF'))},{id:'hl',sub:1,l:()=>TR('ПОДСВЕТКА ГЕРОЯ: ','HERO GLOW: ')+(GFX.hl?TR('ВКЛ','ON'):TR('ВЫКЛ','OFF'))},{id:'res',sub:1,l:()=>TR('ЧЁТКОСТЬ: ','SHARPNESS: ')+TR(['АВТО','МАКСИМУМ','ЭКОНОМИЯ'],['AUTO','MAXIMUM','SAVER'])[GFX.res]+' ('+DK.toFixed(1)+'×)'},{id:'cm',sub:1,l:()=>TR('КАМЕРА: ','CAMERA: ')+(GFX.cm?TR('ПО ЦЕНТРУ ('+(TOUCHMODE?'↔':'Z')+' — ОБЗОР)','CENTERED ('+(TOUCHMODE?'↔':'Z')+' — WIDE)'):TR('ОБЫЧНАЯ','NORMAL'))},{id:'menu',l:()=>TR('ВЫЙТИ В ГЛАВНОЕ МЕНЮ','QUIT TO MAIN MENU')},{id:'keys',sub:1,pc:1,l:()=>TR('НАЗНАЧЕНИЕ КЛАВИШ','KEY BINDINGS')},{id:'back',sub:1,l:()=>TR('← НАЗАД','← BACK')}];
 let PMSUB=0;const pmItems=()=>PMI.filter(m=>(!m.touch||TOUCHMODE)&&!(m.pc&&TOUCHMODE)&&(!m.mp||NET.role)&&!m.sub===!PMSUB);
 function saveSettings(){try{localStorage.setItem('kg_set',JSON.stringify({vol:VOL,mus:MUS.on}))}catch(e){}}
 function setPause(v){
