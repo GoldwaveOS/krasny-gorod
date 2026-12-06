@@ -4450,7 +4450,7 @@ const FASTD7=new Map();
  G=document.createElement('canvas');g=G.getContext('2d');FC=null;OVL=null;return ll(i)}}
 // ================= V62: ВЕРСИЯ ИГРЫ В КООПЕ =================
 // Номер версии (поднимать с каждым выпуском). Разные версии у хоста и гостя — рассинхрон, поэтому громко предупреждаем обоих.
-const GAMEV=66;
+const GAMEV=67;
 function verWarn7(v,guest){const d=document.createElement('div'),o=v?'v'+v:TR('старая версия','an old version');
  d.style.cssText='position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:60;max-width:90vw;font:bold 15px "Courier New",monospace;padding:10px 16px;background:#5a0814;color:#fff;border:2px solid #ff2a4a;text-align:center';
  d.textContent=(guest?TR('У ХОСТА ','HOST HAS '):TR('У ГОСТЯ ','A GUEST HAS '))+o+TR(', У ТЕБЯ v',', YOU HAVE v')+GAMEV+TR(' — ВЕРСИИ РАЗНЫЕ, ОБНОВИТЕСЬ ДО ОДНОЙ',' — VERSIONS DIFFER, UPDATE TO THE SAME ONE');
@@ -4570,6 +4570,22 @@ function fireSmoke7(dt){for(const f of fires)if(R()<dt*2.5)parts.push({t:'smoke'
  for(const s of[TR('Нож: бросок (Q) убивает почти бесшумно, нож падает рядом — подбери снова.','Knife: a throw (Q) kills almost silently; the knife drops nearby — pick it up again.'),TR('Попал по припаркованной машине — 12 секунд сигнализации: враги идут проверять. Можно отвлекать.','Hit a parked car — its alarm wails for 12 s and enemies go check it out. Use it as a distraction.'),TR('Огонь перекидывается на мебель и прожигает двери. Долго горит — приезжают пожарные: они не враги, их пена закрывает обзор.','Fire spreads to furniture and burns through doors. If it burns long, firefighters come: not enemies, and their foam blocks sight.'),TR('Наручники (B): сдавшегося или оглушённого врага можно связать — +100 очков, он больше не враг. Но товарищ может его освободить.','Handcuffs (B): cuff a surrendered or stunned enemy — +100 points and he is out. A comrade can free him.'),TR('Кооп: вдвоём у окна второго этажа — держи E, напарник подсадит. Бронедверь (одна на уровень) открывают только двое, держа E.','Co-op: two at an upper-floor window — hold E and your partner boosts you in. The armored door (one per level) opens only when two players hold E.')]){const x=document.createElement('div');x.textContent='• '+s;box.appendChild(x)}d.insertBefore(box,close)}}
 // самопроверки: нож бросается сильнее удара; подсчёт врагов не ждёт спецмашин
 console.assert(WD.knife.thr7>WD.knife.dmg&&WD.knife.melee,'v65 knife');
+// ================= V67: КНОПКИ НА ТЕЛЕФОНЕ =================
+// Действия без своей сенсорной кнопки (капкан/бензин, наручники, щит ОМОНа, фонарь, передать вещь).
+// Кнопка появляется, только когда действие доступно; ряд — слева от «Действия», не на зоне прицеливания. Двигаются в редакторе раскладки.
+function extraTouch7(all){if(!P)return[];const R=stickR(),B=[];
+ if(all||nearCuff7(P))B.push({id:'cuff7',l:TR('НАРУЧНИКИ','CUFFS')});
+ if(all||(P.inv.bt||0)>0||(P.inv.gas||0)>0)B.push({id:'trap',l:(P.inv.bt||0)>0||all?TR('КАПКАН','TRAP')+' ×'+(P.inv.bt||0):TR('БЕНЗИН','FUEL')+' ×'+(P.inv.gas||0)});
+ if(all||(P.inv.rs7||0)>0)B.push({id:'rs7',l:P.rs7up?TR('УБРАТЬ ЩИТ','LOWER'):TR('ЩИТ ОМОНА','SHIELD')});
+ if(all||L.night||inDark(P))B.push({id:'torch',l:TR('ФОНАРЬ','LIGHT')});
+ if(all||NET.role&&plAll().some(o=>o!==P&&!o.dead&&hyp(o.x-P.x,o.y-P.y)<70))B.push({id:'give7',l:TR('ПЕРЕДАТЬ','GIVE')});
+ return B.map((b,i)=>Object.assign(b,{x:W/2-R*1.75-(i%3)*R*1.3,y:H-R*1.1-Math.floor(i/3)*R*1.25,r:R*.52}))}
+{const tb=touchButtons;touchButtons=function(all){const b=tb(all);if(!all&&state!=='play')return b;for(const o of extraTouch7(all)){const p=CTL.lay[o.id];if(p){o.x=p.x*W;o.y=p.y*H}b.push(o)}return b}}
+{const tb=touchBtn;touchBtn=function(id){const m={cuff7:'cuff7',trap:'trap',rs7:'rs7',torch:'torch7',give7:'give7'};if(!(id in m))return tb(id);if(!P||P.dead||state!=='play')return;buzz();
+ if(NET.role==='guest'){NET.acts.push(m[id]);return}if(id==='cuff7')cuff7(P);else if(id==='trap')trapAct();else if(id==='rs7')rsToggle7(P);else if(id==='torch')torch7(P);else give7(P)}}
+// щит ОМОНа гостю: заряд в снимке (без него у гостя не видно кнопки)
+{const sn=snap;snap=function(){const s=sn();s.RS7=plAll().map(q=>[q.slot||0,Math.round(q.inv.rs7||0),q.rs7up?1:0]);return s}}
+{const as=applySnap;applySnap=function(s){as(s);if(s.RS7&&P){const r=s.RS7.find(a=>a[0]===NET.me);if(r){P.inv.rs7=r[1];P.rs7up=r[2]}}}}
 // ================= ВВОД =================
 const K={};let MX=innerWidth*DK/2,MY=innerHeight*DK/2,MD=false;
 addEventListener('keydown',e=>{
